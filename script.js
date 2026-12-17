@@ -401,7 +401,7 @@
       <section class="page-head">
         <div class="eyebrow">SAJ · Your Knowledge Space</div>
         <h1 class="page-title">قسم تكنولوجيا التعليم — الفرقة الرابعة</h1>
-        <p class="page-desc">محتوى منظم لشعبتي أخصائي تكنولوجيا ومعلم حاسب آلي. مادتان متاحتان بالكامل الآن (${DATA.modules.length} وحدة و${DATA.questions.length} سؤال MCQ)، وباقي مواد الجدول مجهّزة لاستقبال مادتها العلمية.</p>
+        <p class="page-desc">محتوى منظم لشعبتي أخصائي تكنولوجيا ومعلم حاسب آلي.</p>
       </section>
 
       <div class="metrics">
