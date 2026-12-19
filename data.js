@@ -74,49 +74,65 @@ window.SAJ_DATA = {
       "id": "info-tech",
       "titleAr": "تكنولوجيا المعلومات (معلم)",
       "titleEn": "Information Technology (CS Teacher)",
-      "descriptionAr": "محتوى خاص بشعبة معلم حاسب آلي — 7 فصول من المقرر الرسمي."
+      "descriptionAr": "محتوى خاص بشعبة معلم حاسب آلي — 7 فصول من المقرر الرسمي.",
+      "taglineAr": "محتوى خاص بشعبة معلم حاسب آلي — 7 فصول من المقرر الرسمي.",
+      "sourceBadgeAr": "محتوى خاص بشعبة معلم حاسب آلي — 7 فصول من المقرر الرسمي."
     },
     "virtual-env-teacher": {
       "id": "virtual-env-teacher",
       "titleAr": "الكيانات والبيئات الافتراضية (معلم)",
       "titleEn": "Virtual Entities & Environments (CS Teacher)",
-      "descriptionAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — 4 فصول من المقرر الرسمي."
+      "descriptionAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — 4 فصول من المقرر الرسمي.",
+      "taglineAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — 4 فصول من المقرر الرسمي.",
+      "sourceBadgeAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — 4 فصول من المقرر الرسمي."
     },
     "computer-admin": {
       "id": "computer-admin",
       "titleAr": "تطبيقات الكمبيوتر في الإدارة (معلم)",
       "titleEn": "Computer Applications in Administration (CS Teacher)",
-      "descriptionAr": "محتوى خاص بشعبة معلم حاسب آلي — 5 وحدات من المقرر الرسمي."
+      "descriptionAr": "محتوى خاص بشعبة معلم حاسب آلي — 5 وحدات من المقرر الرسمي.",
+      "taglineAr": "محتوى خاص بشعبة معلم حاسب آلي — 5 وحدات من المقرر الرسمي.",
+      "sourceBadgeAr": "محتوى خاص بشعبة معلم حاسب آلي — 5 وحدات من المقرر الرسمي."
     },
     "e-courses-teacher": {
       "id": "e-courses-teacher",
       "titleAr": "المقررات الإلكترونية (معلم)",
       "titleEn": "E-Courses Design & Production (CS Teacher)",
-      "descriptionAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — 4 فصول من المقرر الرسمي."
+      "descriptionAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — 4 فصول من المقرر الرسمي.",
+      "taglineAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — 4 فصول من المقرر الرسمي.",
+      "sourceBadgeAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — 4 فصول من المقرر الرسمي."
     },
     "e-courses": {
       "id": "e-courses",
       "titleAr": "المقررات الإلكترونية (أخصائي)",
       "titleEn": "E-Courses Design & Production (EdTech Specialist)",
-      "descriptionAr": "محتوى خاص بشعبة أخصائي تكنولوجيا فقط — 4 فصول من المقرر الرسمي."
+      "descriptionAr": "محتوى خاص بشعبة أخصائي تكنولوجيا فقط — 4 فصول من المقرر الرسمي.",
+      "taglineAr": "محتوى خاص بشعبة أخصائي تكنولوجيا فقط — 4 فصول من المقرر الرسمي.",
+      "sourceBadgeAr": "محتوى خاص بشعبة أخصائي تكنولوجيا فقط — 4 فصول من المقرر الرسمي."
     },
     "human-rights-teacher": {
       "id": "human-rights-teacher",
       "titleAr": "حقوق الإنسان الدولية والمصرية (معلم)",
       "titleEn": "International & Egyptian Human Rights (CS Teacher)",
-      "descriptionAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — د/ هبة الله أحمد عبد العاطي (6 وحدات)."
+      "descriptionAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — د/ هبة الله أحمد عبد العاطي (6 وحدات).",
+      "taglineAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — د/ هبة الله أحمد عبد العاطي (6 وحدات).",
+      "sourceBadgeAr": "محتوى خاص بشعبة معلم حاسب آلي فقط — د/ هبة الله أحمد عبد العاطي (6 وحدات)."
     },
     "comm-disorders": {
       "id": "comm-disorders",
       "titleAr": "اضطرابات التواصل لذوي الاحتياجات الخاصة",
       "titleEn": "Communication Disorders (Special Education)",
-      "descriptionAr": "محتوى خاص بقسم تربية خاصة — 5 وحدات من المقرر الرسمي."
+      "descriptionAr": "محتوى خاص بقسم تربية خاصة — 5 وحدات من المقرر الرسمي.",
+      "taglineAr": "محتوى خاص بقسم تربية خاصة — 5 وحدات من المقرر الرسمي.",
+      "sourceBadgeAr": "محتوى خاص بقسم تربية خاصة — 5 وحدات من المقرر الرسمي."
     },
     "psych-counsel": {
       "id": "psych-counsel",
       "titleAr": "الإرشاد النفسي (تربية خاصة)",
       "titleEn": "Psychological Counseling (Special Education)",
-      "descriptionAr": "محتوى خاص بقسم تربية خاصة — 6 فصول من المقرر الرسمي."
+      "descriptionAr": "محتوى خاص بقسم تربية خاصة — 6 فصول من المقرر الرسمي.",
+      "taglineAr": "محتوى خاص بقسم تربية خاصة — 6 فصول من المقرر الرسمي.",
+      "sourceBadgeAr": "محتوى خاص بقسم تربية خاصة — 6 فصول من المقرر الرسمي."
     }
   },
   "modules": [
