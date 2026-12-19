@@ -165,7 +165,7 @@
 
   const state = loadState();
   let currentTab = "home";
-  let selectedSubject = "mental-health";
+  let selectedSubject = null;
   let subjectsView = "modules"; // "modules" | "schedule"
   let activeModuleId = null;
   let activePlaceholderId = null;
@@ -709,8 +709,8 @@
 
   function renderSubjects() {
     const avail = sortByExamPriority(getAvailableSubjects(), state.track);
-    if (!DATA.subjects[selectedSubject] && avail.length) {
-      selectedSubject = avail[0].id;
+    if (!selectedSubject || !DATA.subjects[selectedSubject]) {
+      selectedSubject = avail.length ? avail[0].id : "mental-health";
     }
     const mods = DATA.modules.filter((m) => m.subjectId === selectedSubject);
     const meta = DATA.subjects[selectedSubject];
@@ -750,8 +750,8 @@
         ${
           subjectsView === "modules"
             ? `<div class="actions-row" style="margin-top:12px;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-primary" style="flex:1;min-width:170px;" onclick="SAJ.openSubjectExam('${selectedSubject}')">امتحان شامل لهذه المادة (90 دقيقة)</button>
-                <button class="btn btn-secondary" style="flex:1;min-width:150px;" onclick="SAJ.openCram('${selectedSubject}')">مراجعة ليلة الامتحان</button>
+                <button class="btn btn-primary" onclick="SAJ.openSubjectExam('${selectedSubject}')">امتحان شامل لهذه المادة (90 دقيقة)</button>
+                <button class="btn btn-secondary" onclick="SAJ.openCram('${selectedSubject}')">مراجعة ليلة الامتحان</button>
                 ${activeCat ? (() => { const cd = getCountdownInfo(activeCat, state.track); return cd ? `<span class="badge ${cd.cls}" style="align-self:center;">${ICONS.clock}<span>${esc(cd.text)}</span></span>` : ""; })() : ""}
               </div>`
             : ""
