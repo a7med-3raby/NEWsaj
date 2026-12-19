@@ -33,7 +33,7 @@
           points: Number(parsed.points) || 0,
           attempts: Array.isArray(parsed.attempts) ? parsed.attempts : [],
           dark: Boolean(parsed.dark),
-          track: ["all", "specialist", "teacher"].includes(parsed.track) ? parsed.track : "all",
+          track: ["all", "specialist", "teacher", "special-ed"].includes(parsed.track) ? parsed.track : "all",
         };
       }
     } catch (_) {}
@@ -65,14 +65,18 @@
 
   function formatTime(sec) {
     const safe = Math.max(0, sec);
-    const m = String(Math.floor(safe / 60)).padStart(2, "0");
+    const h = Math.floor(safe / 3600);
+    const m = String(Math.floor((safe % 3600) / 60)).padStart(2, "0");
     const s = String(safe % 60).padStart(2, "0");
-    return `${m}:${s}`;
+    return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
   }
 
   function trackLabel(tracks) {
-    if (tracks.length === 2) return "مشتركة";
-    return tracks[0] === "specialist" ? "أخصائي تكنولوجيا" : "معلم حاسب آلي";
+    if (tracks.includes("special-ed") && tracks.length === 1) return "تربية خاصة";
+    if (tracks.length >= 2) return "مشتركة";
+    if (tracks[0] === "specialist") return "أخصائي تكنولوجيا";
+    if (tracks[0] === "teacher") return "معلم حاسب آلي";
+    return "تربية خاصة";
   }
 
   function examSummaryFor(item, track) {
@@ -84,12 +88,56 @@
       const e = item.examByTrack.teacher;
       return `${e.day} ${e.date}`;
     }
+    if (track === "special-ed" && item.examByTrack["special-ed"]) {
+      const e = item.examByTrack["special-ed"];
+      return `${e.day} ${e.date}`;
+    }
     const sp = item.examByTrack.specialist;
     const tc = item.examByTrack.teacher;
+    const se = item.examByTrack["special-ed"];
     if (sp && tc && sp.date === tc.date) return `${sp.day} ${sp.date}`;
     if (sp && tc) return `معلم: ${tc.date} · أخصائي: ${sp.date}`;
-    const only = sp || tc;
+    const only = sp || tc || se;
     return only ? `${only.day} ${only.date}` : "";
+  }
+
+  function getExamObjFor(item, track) {
+    if (!item || !item.examByTrack) return null;
+    if (track === "specialist" && item.examByTrack.specialist) return item.examByTrack.specialist;
+    if (track === "teacher" && item.examByTrack.teacher) return item.examByTrack.teacher;
+    if (track === "special-ed" && item.examByTrack["special-ed"]) return item.examByTrack["special-ed"];
+    const entries = Object.values(item.examByTrack).filter(Boolean);
+    if (!entries.length) return null;
+    entries.sort((a, b) => (a.sort || "9999").localeCompare(b.sort || "9999"));
+    return entries[0];
+  }
+
+  function sortByExamPriority(list, track) {
+    return list.slice().sort((a, b) => {
+      const ea = getExamObjFor(a, track);
+      const eb = getExamObjFor(b, track);
+      const sa = ea && ea.sort ? ea.sort : "9999-99-99";
+      const sb = eb && eb.sort ? eb.sort : "9999-99-99";
+      return sa.localeCompare(sb);
+    });
+  }
+
+  function getCountdownInfo(item, track) {
+    const ex = getExamObjFor(item, track);
+    if (!ex || !ex.sort) return null;
+    const parts = ex.sort.split("-").map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    const examDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diff = Math.round((examDate.getTime() - today.getTime()) / 86400000);
+    if (diff < 0) return { diff, text: "انتهى الامتحان", cls: "" };
+    if (diff === 0) return { diff, text: "الامتحان اليوم", cls: "err" };
+    if (diff === 1) return { diff, text: "امتحان غدًا", cls: "err" };
+    if (diff === 2) return { diff, text: "باقي يومان", cls: "err" };
+    if (diff <= 5) return { diff, text: `باقي ${diff} أيام`, cls: "err" };
+    if (diff <= 10) return { diff, text: `باقي ${diff} أيام`, cls: "warn" };
+    return { diff, text: `باقي ${diff} يومًا`, cls: "ok" };
   }
 
   function filterCatalogByTrack(track) {
@@ -121,12 +169,13 @@
   let subjectsView = "modules"; // "modules" | "schedule"
   let activeModuleId = null;
   let activePlaceholderId = null;
+  let activeCramSubject = null;
   let moduleMode = "understand";
   let fcFilter = "all";
   let fcIdx = 0;
   let fcFlipped = false;
 
-  let examConfig = { subject: "all", count: 10, minutes: 10 };
+  let examConfig = { mode: "official", subject: "mental-health", count: 10, minutes: 10 };
   let examSession = null;
   let examTimer = null;
   let examResult = null;
@@ -170,6 +219,13 @@
       }
       syncNav();
       window.scrollTo({ top: 0, behavior: "instant" });
+      render();
+    },
+
+    openCram(subjectId) {
+      activeCramSubject = subjectId;
+      currentTab = "cram";
+      window.scrollTo({ top: 0, behavior: "smooth" });
       render();
     },
 
@@ -260,28 +316,60 @@
     },
 
     setExamConfig(key, value) {
+      if (key === "mode") {
+        examConfig.mode = value;
+        if (value === "official" && examConfig.subject === "all") {
+          const first = getAvailableSubjects()[0];
+          examConfig.subject = first ? first.id : "mental-health";
+        }
+        render();
+        return;
+      }
       examConfig[key] = key === "subject" ? value : Number(value);
+      if (key === "subject" && examConfig.mode === "official") render();
     },
 
     startExam() {
-      let pool = DATA.questions.filter(
-        (q) => examConfig.subject === "all" || q.subjectId === examConfig.subject
-      );
-      pool = shuffle(pool).slice(0, Math.min(examConfig.count, pool.length));
+      const isOfficial = examConfig.mode === "official";
+      const mockBank = (DATA.mockExams && DATA.mockExams[examConfig.subject]) || [];
+      let pool;
+      if (isOfficial) {
+        if (mockBank.length > 0) {
+          pool = shuffle(mockBank.slice()).slice(0, Math.min(60, mockBank.length));
+        } else {
+          pool = DATA.questions.filter((q) => q.subjectId === examConfig.subject);
+          pool = shuffle(pool).slice(0, Math.min(60, pool.length));
+        }
+      } else {
+        pool = DATA.questions.filter(
+          (q) => examConfig.subject === "all" || q.subjectId === examConfig.subject
+        );
+        pool = shuffle(pool).slice(0, Math.min(examConfig.count, pool.length));
+      }
+      if (!pool.length) {
+        window.alert("لا توجد أسئلة متاحة لهذه المادة حاليًا.");
+        return;
+      }
+      const totalSeconds = isOfficial ? 90 * 60 : examConfig.minutes * 60;
       const questions = pool.map((q) => {
         const opts = shuffle(q.optionsAr.map((text, orig) => ({ text, orig })));
         return {
           ...q,
+          subjectId: q.subjectId || examConfig.subject,
           dispOptions: opts.map((o) => o.text),
           dispCorrect: opts.findIndex((o) => o.orig === q.correctIndex),
         };
       });
       examSession = {
+        mode: examConfig.mode,
+        subject: examConfig.subject,
+        totalSeconds,
         questions,
         cur: 0,
         answers: {},
         flags: {},
-        remaining: examConfig.minutes * 60,
+        remaining: totalSeconds,
+        sourceKind: isOfficial && mockBank.length > 0 ? "official-bank" : "practice-bank",
       };
       examResult = null;
       if (examTimer) clearInterval(examTimer);
@@ -318,9 +406,16 @@
 
     submitExam(skipConfirm) {
       if (!examSession) return;
-      if (!skipConfirm && !window.confirm("هل تريد تسليم الاختبار الآن؟")) return;
-      if (examTimer) clearInterval(examTimer);
       const qs = examSession.questions;
+      const answeredCount = Object.keys(examSession.answers).length;
+      const unanswered = qs.length - answeredCount;
+      if (!skipConfirm) {
+        const msg = unanswered > 0
+          ? `متبقي ${unanswered} سؤال لم يتم الإجابة عنه. هل تريد تسليم الاختبار الآن؟`
+          : "هل تريد تسليم الاختبار الآن؟";
+        if (!window.confirm(msg)) return;
+      }
+      if (examTimer) clearInterval(examTimer);
       let correct = 0;
       const details = qs.map((q, i) => {
         const picked = examSession.answers[i];
@@ -329,18 +424,21 @@
         return { q, picked, ok };
       });
       const accuracy = Math.round((correct / qs.length) * 100);
+      const timeTakenSec = Math.max(0, examSession.totalSeconds - examSession.remaining);
       const pts = correct * 15 + (accuracy >= 80 ? 25 : 0);
       state.points += pts;
       state.attempts.unshift({
         date: new Date().toISOString(),
-        subject: examConfig.subject,
+        subject: examSession.subject,
+        mode: examSession.mode,
         total: qs.length,
         correct,
         accuracy,
         pts,
+        timeTakenSec,
       });
       saveState();
-      examResult = { details, total: qs.length, correct, accuracy, pts };
+      examResult = { details, total: qs.length, correct, accuracy, pts, timeTakenSec, mode: examSession.mode, subject: examSession.subject };
       examSession = null;
       render();
     },
@@ -393,17 +491,19 @@
   function renderTrackTabs() {
     const spCount = CATALOG.filter((c) => c.tracks.includes("specialist")).length;
     const tcCount = CATALOG.filter((c) => c.tracks.includes("teacher")).length;
+    const seCount = CATALOG.filter((c) => c.tracks.includes("special-ed")).length;
     return `
-      <div class="tabs" aria-label="اختيار الشعبة">
+      <div class="tabs" aria-label="اختيار الشعبة" style="flex-wrap:wrap;">
         <button class="tab-btn ${state.track === "all" ? "active" : ""}" onclick="SAJ.setTrack('all')">الكل (${CATALOG.length})</button>
         <button class="tab-btn ${state.track === "specialist" ? "active" : ""}" onclick="SAJ.setTrack('specialist')">أخصائي تكنولوجيا (${spCount})</button>
         <button class="tab-btn ${state.track === "teacher" ? "active" : ""}" onclick="SAJ.setTrack('teacher')">معلم حاسب آلي (${tcCount})</button>
+        <button class="tab-btn ${state.track === "special-ed" ? "active" : ""}" onclick="SAJ.setTrack('special-ed')">تربية خاصة (${seCount})</button>
       </div>
     `;
   }
 
   function renderHome() {
-    const visibleCatalog = filterCatalogByTrack(state.track);
+    const visibleCatalog = sortByExamPriority(filterCatalogByTrack(state.track), state.track);
     const availableItems = visibleCatalog.filter((c) => c.available && DATA.subjects[c.id]);
     const upcoming = visibleCatalog.filter((c) => !c.available);
 
@@ -418,7 +518,7 @@
       <section class="page-head">
         <div class="eyebrow">SAJ · Your Knowledge Space</div>
         <h1 class="page-title">قسم تكنولوجيا التعليم — الفرقة الرابعة</h1>
-        <p class="page-desc">محتوى منظم لشعبتي أخصائي تكنولوجيا ومعلم حاسب آلي.</p>
+        <p class="page-desc">محتوى منظم ومنفصل لكل شعبة: أخصائي تكنولوجيا، معلم حاسب آلي، وقسم تربية خاصة.</p>
       </section>
 
       <div class="metrics">
@@ -438,6 +538,38 @@
 
       ${renderTrackTabs()}
 
+      ${(() => {
+        const nextItem = availableItems.find((it) => {
+          const cd = getCountdownInfo(it, state.track);
+          return cd && cd.diff >= 0;
+        }) || availableItems[0];
+        if (!nextItem) return "";
+        const cd = getCountdownInfo(nextItem, state.track);
+        const mods = DATA.modules.filter((m) => m.subjectId === nextItem.id);
+        const done = mods.filter((m) => state.completed.includes(m.id)).length;
+        const pct = mods.length ? Math.round((done / mods.length) * 100) : 0;
+        const barCls = accentClassFor(nextItem.id) === "ok" ? "mh" : accentClassFor(nextItem.id);
+        return `
+          <section class="card next-exam-card" aria-label="أقرب امتحان">
+            <div class="row-between" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <span class="next-exam-kicker">أقرب امتحان قادم · ${esc(trackLabel(nextItem.tracks))}</span>
+              ${cd ? `<span class="badge ${cd.cls}">${ICONS.clock}<span>${esc(cd.text)}</span></span>` : ""}
+            </div>
+            <h2 class="next-exam-title">${esc(nextItem.titleAr)}</h2>
+            <p class="subject-meta" style="margin:0 0 12px;">
+              ${examSummaryFor(nextItem, state.track) ? `امتحان ${esc(examSummaryFor(nextItem, state.track))} · ${esc(nextItem.examTime || "1:00 – 2:30")} · ` : ""}مكتمل ${done} من ${mods.length} (${pct}%)
+            </p>
+            <div class="progress-track" style="height:5px;margin-bottom:14px;">
+              <div class="progress-bar ${barCls}" style="width:${pct}%"></div>
+            </div>
+            <div class="actions-row" style="gap:8px;">
+              <button class="btn btn-primary" style="flex:1;" onclick="SAJ.openCatalogItem('${nextItem.id}')">ابدأ المذاكرة</button>
+              <button class="btn btn-secondary" style="flex:1;" onclick="SAJ.openCram('${nextItem.id}')">مراجعة ليلة الامتحان</button>
+            </div>
+          </section>
+        `;
+      })()}
+
       <div class="row-between" style="margin-bottom:10px;">
         <h2 class="section-title" style="margin:0;">المواد المتاحة الآن</h2>
         <button class="btn btn-secondary btn-sm" onclick="SAJ.go('subjects',{view:'schedule'})">${ICONS.calendar}<span>جدول الامتحانات</span></button>
@@ -452,20 +584,24 @@
             const cls = accentClassFor(c.id);
             const unitLabel = c.id === "philosophy" ? "فصول" : "وحدات";
             const barCls = cls === "ok" ? "mh" : cls;
+            const cd = getCountdownInfo(c, state.track);
             return `
               <article class="subject-card">
-                <div class="row-between">
+                <div class="row-between" style="flex-wrap:wrap;gap:6px;">
                   <span class="badge ${cls}">متاحة الآن · ${mods.length} ${unitLabel}</span>
-                  <span class="muted">${done} / ${mods.length}</span>
+                  ${cd ? `<span class="badge ${cd.cls}">${ICONS.clock}<span>${esc(cd.text)}</span></span>` : `<span class="muted">${done} / ${mods.length}</span>`}
                 </div>
                 <div>
                   <h3 class="subject-title">${esc(c.titleAr)}</h3>
-                  <p class="subject-meta">امتحان ${esc(examSummaryFor(c, state.track))} · ${esc(c.examTime || "1:00 – 2:30")}</p>
+                  <p class="subject-meta">${examSummaryFor(c, state.track) ? `امتحان ${esc(examSummaryFor(c, state.track))} · ${esc(c.examTime || "1:00 – 2:30")} · ` : ""}مكتمل ${done}/${mods.length}</p>
                 </div>
                 <div class="progress-track">
                   <div class="progress-bar ${barCls}" style="width:${pct}%"></div>
                 </div>
-                <button class="btn btn-secondary btn-full" onclick="SAJ.openCatalogItem('${c.id}')">فتح المادة</button>
+                <div class="actions-row" style="gap:8px;">
+                  <button class="btn btn-secondary" style="flex:1;" onclick="SAJ.openCatalogItem('${c.id}')">فتح المادة</button>
+                  <button class="btn btn-primary" style="flex:1;" onclick="SAJ.openCram('${c.id}')">مراجعة ليلة الامتحان</button>
+                </div>
               </article>
             `;
           })
@@ -487,12 +623,13 @@
 
         <div class="catalog-grid">
           ${upcoming
-            .map(
-              (c) => `
+            .map((c) => {
+              const cd = getCountdownInfo(c, state.track);
+              return `
             <button class="upcoming-card" type="button" onclick="SAJ.openCatalogItem('${c.id}')">
-              <div class="row-between" style="width:100%;">
+              <div class="row-between" style="width:100%;flex-wrap:wrap;gap:6px;">
                 <span class="badge">${esc(trackLabel(c.tracks))}</span>
-                <span class="badge warn">قيد الإضافة</span>
+                ${cd ? `<span class="badge ${cd.cls}">${esc(cd.text)}</span>` : `<span class="badge warn">قيد الإضافة</span>`}
               </div>
               <h3 class="upcoming-title">${esc(c.titleAr)}</h3>
               <div class="upcoming-meta">
@@ -500,8 +637,8 @@
                 ${c.noteAr ? `<span>· ${esc(c.noteAr)}</span>` : ""}
               </div>
             </button>
-          `
-            )
+          `;
+            })
             .join("")}
         </div>
       `
@@ -516,7 +653,9 @@
     const rows = [];
     for (const c of filterCatalogByTrack(state.track)) {
       const targetTrack =
-        state.track === "all" ? (c.examByTrack.specialist ? "specialist" : "teacher") : state.track;
+        state.track === "all"
+          ? (c.examByTrack.specialist ? "specialist" : c.examByTrack.teacher ? "teacher" : "special-ed")
+          : state.track;
       const ex = c.examByTrack[targetTrack];
       if (!ex) continue;
       rows.push({ ...c, sortKey: ex.sort, day: ex.day, date: ex.date });
@@ -529,7 +668,7 @@
         الزمن لجميع المواد: من <strong>1:00</strong> إلى <strong>2:30</strong>. اختر الشعبة بالأعلى لمشاهدة التواريخ الخاصة بها (مادة الكيانات والبيئات الافتراضية لها تاريخ مختلف بين الشعبتين).
       </div>
       <div class="sched-list">
-        ${rows
+        ${rows.length === 0 ? `<div class="card muted" style="text-align:center;">لم يتم تحديد مواعيد امتحانات لهذا القسم بعد.</div>` : rows
           .map(
             (r) => `
           <button class="sched-row" type="button" onclick="SAJ.openCatalogItem('${r.id}')">
@@ -541,12 +680,9 @@
               <div class="module-name" style="margin-top:0;">${esc(r.titleAr)}</div>
               <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px;">
                 <span class="badge ${r.available ? "ok" : "warn"}">${r.available ? "متاحة الآن" : "قيد الإضافة"}</span>
+                ${(() => { const cd = getCountdownInfo(r, state.track); return cd ? `<span class="badge ${cd.cls}">${esc(cd.text)}</span>` : ""; })()}
                 <span class="muted">${esc(trackLabel(r.tracks))}</span>
-                ${
-                  state.track === "all" && r.id === "virtual-env"
-                    ? '<span class="muted">· معلم: 2026/12/27</span>'
-                    : ""
-                }
+
               </div>
             </div>
             <span class="chev">${ICONS.chevronLeft}</span>
@@ -924,11 +1060,16 @@
 
   function renderExam() {
     if (examResult) {
+      const grade =
+        examResult.accuracy >= 85 ? "امتياز" :
+        examResult.accuracy >= 75 ? "جيد جدًا" :
+        examResult.accuracy >= 65 ? "جيد" :
+        examResult.accuracy >= 50 ? "مقبول" : "يحتاج مراجعة";
       return `
         <div class="card" style="text-align:center;">
-          <span class="badge ${examResult.accuracy >= 70 ? "ok" : "warn"}">نتيجة الاختبار</span>
+          <span class="badge ${examResult.accuracy >= 65 ? "ok" : "warn"}">${examResult.mode === "official" ? "نتيجة محاكاة الامتحان الرسمي" : "نتيجة الاختبار"} · ${grade}</span>
           <div class="score-big">${examResult.accuracy}%</div>
-          <p class="muted" style="margin:0 0 16px;">إجابات صحيحة: <strong>${examResult.correct}</strong> من <strong>${examResult.total}</strong> · +${examResult.pts} نقطة</p>
+          <p class="muted" style="margin:0 0 16px;">إجابات صحيحة: <strong>${examResult.correct}</strong> من <strong>${examResult.total}</strong> · الزمن المستغرق: <strong>${formatTime(examResult.timeTakenSec || 0)}</strong> · +${examResult.pts} نقطة</p>
           <div class="actions-row">
             <button class="btn btn-primary" onclick="SAJ.clearExamResult()">اختبار جديد</button>
             <button class="btn btn-secondary" onclick="SAJ.clearExamResult();SAJ.go('home')">الرئيسية</button>
@@ -968,9 +1109,12 @@
       const flagged = Boolean(es.flags[es.cur]);
 
       return `
-        <div class="card row-between" style="padding:12px 16px;">
-          <strong style="font-size:14px;">السؤال ${es.cur + 1} من ${es.questions.length}</strong>
-          <span class="badge ${es.remaining < 60 ? "err" : ""}">
+        <div class="card row-between" style="padding:12px 16px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong style="font-size:14px;">السؤال ${es.cur + 1} من ${es.questions.length}</strong>
+            <div class="muted" style="font-size:12px;">${es.mode === "official" ? "محاكاة الامتحان الرسمي (90 دقيقة)" : "اختبار تدريبي"} · تمت الإجابة: ${Object.keys(es.answers).length}/${es.questions.length}</div>
+          </div>
+          <span class="badge ${es.remaining < 600 ? "err" : ""}">
             <span class="timer">${ICONS.clock}<span id="timerVal">${formatTime(es.remaining)}</span></span>
           </span>
         </div>
@@ -1023,50 +1167,89 @@
       `;
     }
 
-    const availSubjects = getAvailableSubjects();
+    const availSubjects = sortByExamPriority(getAvailableSubjects(), state.track);
+    const isOfficial = examConfig.mode === "official";
+    const activeMockSubj = examConfig.subject === "all" && availSubjects[0] ? availSubjects[0].id : examConfig.subject;
+    const mockBankCount = (DATA.mockExams && DATA.mockExams[activeMockSubj] ? DATA.mockExams[activeMockSubj].length : 0);
+    const subjPracticeCount = DATA.questions.filter((q) => q.subjectId === activeMockSubj).length;
 
     return `
       <section class="page-head">
         <div class="eyebrow">Exam Simulator</div>
         <h1 class="page-title">محاكي الاختبارات</h1>
-        <p class="page-desc">اختبار عشوائي مؤقت للمواد المفعّلة حاليًا مع تصحيح فوري وتفسير لكل سؤال.</p>
+        <p class="page-desc">اختر بين محاكاة الامتحان الرسمي (60 سؤال · ساعة ونص) أو اختبار تدريبي سريع.</p>
       </section>
 
-      <div class="card">
-        <div class="field">
-          <label class="label" for="examSubj">المادة</label>
-          <select id="examSubj" class="select" onchange="SAJ.setExamConfig('subject', this.value)">
-            <option value="all" ${examConfig.subject === "all" ? "selected" : ""}>جميع المواد المفعّلة (${DATA.questions.length} سؤال)</option>
-            ${availSubjects
-              .map((c) => {
-                const cnt = DATA.questions.filter((q) => q.subjectId === c.id).length;
-                return `<option value="${c.id}" ${examConfig.subject === c.id ? "selected" : ""}>${esc(shortSubjectTitle(c.id))} (${cnt} سؤال)</option>`;
-              })
-              .join("")}
-          </select>
-        </div>
-
-        <div class="actions-row" style="margin-bottom:14px;">
-          <div>
-            <label class="label" for="examCount">عدد الأسئلة</label>
-            <select id="examCount" class="select" onchange="SAJ.setExamConfig('count', this.value)">
-              ${[5, 10, 15, 20, 30]
-                .map((n) => `<option value="${n}" ${examConfig.count === n ? "selected" : ""}>${n} سؤال</option>`)
-                .join("")}
-            </select>
-          </div>
-          <div>
-            <label class="label" for="examMinutes">المدة</label>
-            <select id="examMinutes" class="select" onchange="SAJ.setExamConfig('minutes', this.value)">
-              ${[5, 10, 15, 20, 30]
-                .map((n) => `<option value="${n}" ${examConfig.minutes === n ? "selected" : ""}>${n} دقيقة</option>`)
-                .join("")}
-            </select>
-          </div>
-        </div>
-
-        <button class="btn btn-primary btn-full" onclick="SAJ.startExam()">ابدأ الاختبار</button>
+      <div class="tabs" aria-label="نوع الاختبار" style="margin-bottom:14px;">
+        <button class="tab-btn ${isOfficial ? "active" : ""}" onclick="SAJ.setExamConfig('mode','official')">محاكاة الامتحان الرسمي (90 دقيقة)</button>
+        <button class="tab-btn ${!isOfficial ? "active" : ""}" onclick="SAJ.setExamConfig('mode','quick')">تدريب سريع</button>
       </div>
+
+      ${
+        isOfficial
+          ? `<div class="card">
+              <div class="callout" style="margin-top:0;">
+                <span class="callout-label">نظام المحاكاة الرسمية</span>
+                المدة: <strong>ساعة ونص (90 دقيقة · 1:30:00)</strong> — نفس زمن الامتحان الرسمي، مع خريطة أسئلة، تعليم للمراجعة، وتسليم تلقائي عند انتهاء الوقت. بنك المحاكاة (60 سؤال) منفصل عن أسئلة الشرح الـ4 بكل وحدة.
+              </div>
+              <div class="field">
+                <label class="label" for="examSubj">المادة</label>
+                <select id="examSubj" class="select" onchange="SAJ.setExamConfig('subject', this.value)">
+                  ${availSubjects
+                    .map((c) => {
+                      const mc = (DATA.mockExams && DATA.mockExams[c.id] ? DATA.mockExams[c.id].length : 0);
+                      const qc = DATA.questions.filter((q) => q.subjectId === c.id).length;
+                      const label = mc >= 60 ? `${mc} سؤال رسمي` : `${mc > 0 ? mc : qc} سؤال متاح حاليًا`;
+                      return `<option value="${c.id}" ${activeMockSubj === c.id ? "selected" : ""}>${esc(shortSubjectTitle(c.id))} (${label})</option>`;
+                    })
+                    .join("")}
+                </select>
+              </div>
+              <p class="muted" style="font-size:13px;margin:0 0 14px;">
+                ${
+                  mockBankCount >= 60
+                    ? `جاهز: <strong>60 سؤال رسمي منفصل</strong> لهذه المادة بزمن <strong>1:30:00</strong>.`
+                    : `حالة البنك لهذه المادة: <strong>${mockBankCount}/60</strong> في بنك المحاكاة الرسمي المنفصل. يمكنك بدء جلسة مؤقتة بـ <strong>90 دقيقة</strong> حاليًا من الأسئلة المتاحة (${subjPracticeCount} سؤال) لحين اكتمال بنك الـ60 سؤال.`
+                }
+              </p>
+              <button class="btn btn-primary btn-full" onclick="SAJ.startExam()">ابدأ محاكاة الامتحان (1:30:00)</button>
+            </div>`
+          : `<div class="card">
+              <div class="field">
+                <label class="label" for="examSubj">المادة</label>
+                <select id="examSubj" class="select" onchange="SAJ.setExamConfig('subject', this.value)">
+                  <option value="all" ${examConfig.subject === "all" ? "selected" : ""}>جميع المواد المفعّلة (${DATA.questions.length} سؤال)</option>
+                  ${availSubjects
+                    .map((c) => {
+                      const cnt = DATA.questions.filter((q) => q.subjectId === c.id).length;
+                      return `<option value="${c.id}" ${examConfig.subject === c.id ? "selected" : ""}>${esc(shortSubjectTitle(c.id))} (${cnt} سؤال)</option>`;
+                    })
+                    .join("")}
+                </select>
+              </div>
+
+              <div class="actions-row" style="margin-bottom:14px;">
+                <div>
+                  <label class="label" for="examCount">عدد الأسئلة</label>
+                  <select id="examCount" class="select" onchange="SAJ.setExamConfig('count', this.value)">
+                    ${[5, 10, 15, 20, 30, 60]
+                      .map((n) => `<option value="${n}" ${examConfig.count === n ? "selected" : ""}>${n} سؤال</option>`)
+                      .join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="label" for="examMinutes">المدة</label>
+                  <select id="examMinutes" class="select" onchange="SAJ.setExamConfig('minutes', this.value)">
+                    ${[5, 10, 15, 20, 30, 90]
+                      .map((n) => `<option value="${n}" ${examConfig.minutes === n ? "selected" : ""}>${n} دقيقة</option>`)
+                      .join("")}
+                  </select>
+                </div>
+              </div>
+
+              <button class="btn btn-primary btn-full" onclick="SAJ.startExam()">ابدأ الاختبار</button>
+            </div>`
+      }
 
       ${
         state.attempts.length
@@ -1181,6 +1364,120 @@
     `;
   }
 
+  function renderCram() {
+    const subjId = activeCramSubject || selectedSubject || "mental-health";
+    const cat = CATALOG.find((c) => c.id === subjId);
+    const subj = DATA.subjects[subjId];
+    if (!subj) {
+      return `<div class="card muted" style="text-align:center;">المحتوى غير متاح بعد لهذه المادة.</div>`;
+    }
+    const mods = DATA.modules
+      .filter((m) => m.subjectId === subjId)
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+    const cd = cat ? getCountdownInfo(cat, state.track) : null;
+
+    return `
+      <div class="row-between" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="SAJ.go('home')">${ICONS.arrowRight}<span>الرئيسية</span></button>
+        <div class="row" style="gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="SAJ.openCatalogItem('${subjId}')">كل الوحدات</button>
+          <button class="btn btn-primary btn-sm" onclick="window.print()">طباعة / حفظ PDF</button>
+        </div>
+      </div>
+
+      <section class="page-head">
+        <div class="eyebrow">Night-Before Review · مراجعة ليلة الامتحان</div>
+        <h1 class="page-title">${esc(subj.titleAr)}</h1>
+        <p class="page-desc">
+          ملخص مركز لكل فصل مستخلص مباشرة من المادة العلمية الرسمية (${mods.length} وحدات)
+          ${cat ? ` · امتحان ${esc(examSummaryFor(cat, state.track))} (${esc(cat.examTime || "1:00 – 2:30")})` : ""}
+        </p>
+        ${cd ? `<div style="margin-top:8px;"><span class="badge ${cd.cls}">${ICONS.clock}<span>${esc(cd.text)}</span></span></div>` : ""}
+      </section>
+
+      <div class="card" style="padding:12px 14px;margin-bottom:16px;">
+        <div class="muted" style="font-size:12px;margin-bottom:8px;">انتقال سريع للفصل:</div>
+        <div class="row" style="flex-wrap:wrap;gap:6px;">
+          ${mods
+            .map(
+              (m, i) =>
+                `<a class="tab-btn" href="#cram-${esc(m.id)}" style="text-decoration:none;">${i + 1}. ${esc(m.code || "وحدة")}</a>`
+            )
+            .join("")}
+        </div>
+      </div>
+
+      ${mods
+        .map((m, i) => {
+          const overview = (m.understand && m.understand.overviewAr) || m.subtitleAr || "";
+          const defs = (m.memorize && Array.isArray(m.memorize.definitions)) ? m.memorize.definitions : [];
+          const tips = (m.memorize && Array.isArray(m.memorize.examTipsAr)) ? m.memorize.examTipsAr : [];
+          const comparisons = (m.memorize && Array.isArray(m.memorize.comparisons)) ? m.memorize.comparisons : [];
+          const keyPts = [];
+          for (const sec of (m.understand && m.understand.sections) || []) {
+            if (Array.isArray(sec.keyPointsAr)) {
+              for (const kp of sec.keyPointsAr) {
+                if (kp && keyPts.length < 10) keyPts.push(kp);
+              }
+            }
+          }
+          return `
+            <article class="card" id="cram-${esc(m.id)}" style="margin-bottom:16px;">
+              <div class="row-between" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                <span class="badge ${accentClassFor(subjId)}">${esc(m.code || "فصل " + (i + 1))}</span>
+                <button class="btn btn-secondary btn-sm" onclick="SAJ.go('module',{moduleId:'${m.id}',mode:'understand'})">الشرح الكامل</button>
+              </div>
+              <h2 class="section-title" style="margin-top:0;">${esc(m.titleAr)}</h2>
+              ${overview ? `<p style="font-size:14px;line-height:1.75;margin:0 0 12px;"><strong>خلاصة الفصل:</strong> ${esc(overview)}</p>` : ""}
+
+              ${
+                defs.length
+                  ? `<div style="margin-bottom:12px;">
+                      <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">أهم التعريفات</div>
+                      <ul style="margin:0;padding-inline-start:18px;font-size:13.5px;line-height:1.7;">
+                        ${defs
+                          .slice(0, 6)
+                          .map((d) => `<li><strong>${esc(d.termAr)}:</strong> ${esc(d.definitionAr || d.simplifiedAr || "")}</li>`)
+                          .join("")}
+                      </ul>
+                    </div>`
+                  : ""
+              }
+
+              ${
+                keyPts.length
+                  ? `<div style="margin-bottom:12px;">
+                      <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">أهم النقاط</div>
+                      <ul style="margin:0;padding-inline-start:18px;font-size:13.5px;line-height:1.7;">
+                        ${keyPts.map((kp) => `<li>${esc(kp)}</li>`).join("")}
+                      </ul>
+                    </div>`
+                  : ""
+              }
+
+              ${
+                tips.length
+                  ? `<div class="callout" style="margin:0 0 10px;">
+                      <span class="callout-label">نقاط امتحانية مهمة</span>
+                      <ul style="margin:4px 0 0;padding-inline-start:18px;font-size:13.5px;line-height:1.65;">
+                        ${tips.map((t) => `<li>${esc(typeof t === "string" ? t : (t.textAr || t.tipAr || JSON.stringify(t)))}</li>`).join("")}
+                      </ul>
+                    </div>`
+                  : ""
+              }
+
+              ${
+                comparisons.length
+                  ? `<div class="muted" style="font-size:12.5px;">يتضمن هذا الفصل <strong>${comparisons.length}</strong> مقارنة — راجع جدولها كاملًا من زر «الشرح الكامل».</div>`
+                  : ""
+              }
+            </article>
+          `;
+        })
+        .join("")}
+    `;
+  }
+
   function render() {
     const app = document.getElementById("app");
     if (!app) return;
@@ -1190,6 +1487,7 @@
     else if (currentTab === "module") app.innerHTML = renderModule();
     else if (currentTab === "flashcards") app.innerHTML = renderFlashcards();
     else if (currentTab === "exam") app.innerHTML = renderExam();
+    else if (currentTab === "cram") app.innerHTML = renderCram();
     else if (currentTab === "search") app.innerHTML = renderSearch();
   }
 
