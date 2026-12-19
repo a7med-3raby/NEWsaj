@@ -222,6 +222,17 @@
       render();
     },
 
+    openSubjectExam(subjectId) {
+      examConfig.mode = "official";
+      examConfig.subject = subjectId;
+      examSession = null;
+      examResult = null;
+      if (examTimer) clearInterval(examTimer);
+      currentTab = "exam";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      render();
+    },
+
     openCram(subjectId) {
       activeCramSubject = subjectId;
       currentTab = "cram";
@@ -562,9 +573,10 @@
             <div class="progress-track" style="height:5px;margin-bottom:14px;">
               <div class="progress-bar ${barCls}" style="width:${pct}%"></div>
             </div>
-            <div class="actions-row" style="gap:8px;">
-              <button class="btn btn-primary" style="flex:1;" onclick="SAJ.openCatalogItem('${nextItem.id}')">ابدأ المذاكرة</button>
-              <button class="btn btn-secondary" style="flex:1;" onclick="SAJ.openCram('${nextItem.id}')">مراجعة ليلة الامتحان</button>
+            <div class="actions-row" style="gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" style="flex:1;min-width:120px;" onclick="SAJ.openCatalogItem('${nextItem.id}')">ابدأ المذاكرة</button>
+              <button class="btn btn-secondary" style="flex:1;min-width:130px;" onclick="SAJ.openCram('${nextItem.id}')">مراجعة ليلة الامتحان</button>
+              <button class="btn btn-secondary" style="flex:1;min-width:150px;" onclick="SAJ.openSubjectExam('${nextItem.id}')">امتحان شامل (90 دقيقة)</button>
             </div>
           </section>
         `;
@@ -598,9 +610,10 @@
                 <div class="progress-track">
                   <div class="progress-bar ${barCls}" style="width:${pct}%"></div>
                 </div>
-                <div class="actions-row" style="gap:8px;">
-                  <button class="btn btn-secondary" style="flex:1;" onclick="SAJ.openCatalogItem('${c.id}')">فتح المادة</button>
-                  <button class="btn btn-primary" style="flex:1;" onclick="SAJ.openCram('${c.id}')">مراجعة ليلة الامتحان</button>
+                <div class="actions-row" style="gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-secondary" style="flex:1;min-width:100px;" onclick="SAJ.openCatalogItem('${c.id}')">فتح المادة</button>
+                  <button class="btn btn-secondary" style="flex:1;min-width:120px;" onclick="SAJ.openCram('${c.id}')">مراجعة ليلة الامتحان</button>
+                  <button class="btn btn-primary btn-full" onclick="SAJ.openSubjectExam('${c.id}')">امتحان شامل للمادة (90 دقيقة)</button>
                 </div>
               </article>
             `;
@@ -695,34 +708,54 @@
   }
 
   function renderSubjects() {
-    const avail = getAvailableSubjects();
+    const avail = sortByExamPriority(getAvailableSubjects(), state.track);
     if (!DATA.subjects[selectedSubject] && avail.length) {
       selectedSubject = avail[0].id;
     }
     const mods = DATA.modules.filter((m) => m.subjectId === selectedSubject);
     const meta = DATA.subjects[selectedSubject];
+    const activeCat = CATALOG.find((c) => c.id === selectedSubject);
     const isMh = selectedSubject === "mental-health";
     const calloutCls = isMh ? "warn" : selectedSubject === "philosophy" ? "phil" : "mh";
 
     return `
       <section class="page-head">
-        <div class="eyebrow">${subjectsView === "schedule" ? "Exam Schedule" : esc(meta.titleEn)}</div>
+        <div class="eyebrow">${subjectsView === "schedule" ? "Exam Schedule" : esc(meta.titleEn || "")}</div>
         <h1 class="page-title">${subjectsView === "schedule" ? "جدول الامتحانات والمواد" : esc(meta.titleAr)}</h1>
         <p class="page-desc">${
           subjectsView === "schedule"
-            ? "جميع مواد الفرقة الرابعة لائحة حالية لشعبتي أخصائي تكنولوجيا ومعلم حاسب آلي."
-            : esc(meta.taglineAr)
+            ? "جميع مواد الفرقة الرابعة لشعب أخصائي تكنولوجيا ومعلم حاسب آلي وقسم تربية خاصة."
+            : esc(meta.taglineAr || meta.descriptionAr || "")
         }</p>
       </section>
 
-      <div class="tabs">
-        ${avail
-          .map((c) => {
-            const count = DATA.modules.filter((m) => m.subjectId === c.id).length;
-            return `<button class="tab-btn ${subjectsView === "modules" && selectedSubject === c.id ? "active" : ""}" onclick="SAJ.setSubject('${c.id}')">${esc(shortSubjectTitle(c.id))} (${count})</button>`;
-          })
-          .join("")}
-        <button class="tab-btn ${subjectsView === "schedule" ? "active" : ""}" onclick="SAJ.setSubjectsView('schedule')">باقي المواد والجدول</button>
+      <div class="card subject-picker-card">
+        <div class="subject-picker-row">
+          <div style="flex:1;min-width:200px;">
+            <label class="label" for="subjPicker">اختر المادة (${avail.length} مادة متاحة)</label>
+            <select id="subjPicker" class="select" onchange="SAJ.setSubject(this.value)">
+              ${avail
+                .map((c) => {
+                  const count = DATA.modules.filter((m) => m.subjectId === c.id).length;
+                  return `<option value="${c.id}" ${selectedSubject === c.id ? "selected" : ""}>${esc(c.titleAr)} — ${esc(trackLabel(c.tracks))} (${count} وحدة)</option>`;
+                })
+                .join("")}
+            </select>
+          </div>
+          <div class="tabs" style="margin:0;flex:0 0 auto;">
+            <button class="tab-btn ${subjectsView === "modules" ? "active" : ""}" onclick="SAJ.setSubjectsView('modules')">الوحدات</button>
+            <button class="tab-btn ${subjectsView === "schedule" ? "active" : ""}" onclick="SAJ.setSubjectsView('schedule')">جدول الامتحانات</button>
+          </div>
+        </div>
+        ${
+          subjectsView === "modules"
+            ? `<div class="actions-row" style="margin-top:12px;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary" style="flex:1;min-width:170px;" onclick="SAJ.openSubjectExam('${selectedSubject}')">امتحان شامل لهذه المادة (90 دقيقة)</button>
+                <button class="btn btn-secondary" style="flex:1;min-width:150px;" onclick="SAJ.openCram('${selectedSubject}')">مراجعة ليلة الامتحان</button>
+                ${activeCat ? (() => { const cd = getCountdownInfo(activeCat, state.track); return cd ? `<span class="badge ${cd.cls}" style="align-self:center;">${ICONS.clock}<span>${esc(cd.text)}</span></span>` : ""; })() : ""}
+              </div>`
+            : ""
+        }
       </div>
 
       ${
@@ -1381,6 +1414,7 @@
         <button class="btn btn-secondary btn-sm" onclick="SAJ.go('home')">${ICONS.arrowRight}<span>الرئيسية</span></button>
         <div class="row" style="gap:8px;flex-wrap:wrap;">
           <button class="btn btn-secondary btn-sm" onclick="SAJ.openCatalogItem('${subjId}')">كل الوحدات</button>
+          <button class="btn btn-secondary btn-sm" onclick="SAJ.openSubjectExam('${subjId}')">امتحان شامل (90 دقيقة)</button>
           <button class="btn btn-primary btn-sm" onclick="window.print()">طباعة / حفظ PDF</button>
         </div>
       </div>
