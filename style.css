@@ -1050,3 +1050,36 @@ table.cmp th {
 @media (min-width: 720px) {
   .catalog-grid { grid-template-columns: 1fr 1fr; }
 }
+
+
+/* Editorial Clean Polish — Flat Surfaces */
+.next-exam-card {
+  border-inline-start: 3px solid var(--ink);
+  margin-bottom: 18px;
+  padding: 18px;
+  background: var(--surface);
+}
+.next-exam-kicker {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+.next-exam-title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.subject-card, .upcoming-card, .metric, .card {
+  box-shadow: none;
+  border-color: var(--border);
+}
+.bottom-nav {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.subject-meta, .metric-val, .sched-num {
+  font-variant-numeric: tabular-nums;
+}
