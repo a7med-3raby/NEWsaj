@@ -900,12 +900,18 @@
           (m.references || []).length
             ? `<div class="card"><h2 class="section-title">المصادر والمراجع</h2>${m.references
                 .map(
-                  (r) => `
+                  (r) => {
+                    const isObj = r && typeof r === "object";
+                    const title = isObj ? (r.title || "") : String(r || "");
+                    const author = isObj ? (r.authorOrOrg || "") : "";
+                    const url = isObj ? (r.url || "") : "";
+                    return `
                 <div class="ref-item">
-                  <strong>${esc(r.title)}</strong>${r.authorOrOrg ? ` — ${esc(r.authorOrOrg)}` : ""}
-                  ${r.url ? `<br/><a class="ref-link" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a>` : ""}
+                  <strong>${esc(title)}</strong>${author ? ` — ${esc(author)}` : ""}
+                  ${url ? `<br/><a class="ref-link" href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>` : ""}
                 </div>
-              `
+              `;
+                  }
                 )
                 .join("")}</div>`
             : ""
