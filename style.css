@@ -1083,3 +1083,34 @@ table.cmp th {
 .subject-meta, .metric-val, .sched-num {
   font-variant-numeric: tabular-nums;
 }
+
+
+/* Responsive Subject Picker & Dua Card */
+.tabs {
+  flex-wrap: wrap;
+  max-width: 100%;
+  overflow: visible;
+}
+.subject-picker-card {
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.subject-picker-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dua-card {
+  max-width: 960px;
+  margin: 8px auto 96px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 14px);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  line-height: 1.9;
+  text-align: center;
+}
