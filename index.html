@@ -7,7 +7,335 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-surface: #eef2f6;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --primary-text: #ffffff;
+      --success-bg: #dcfce7;
+      --success-border: #16a34a;
+      --success-text: #14532d;
+      --error-bg: #fee2e2;
+      --error-border: #dc2626;
+      --error-text: #7f1d1d;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-card: #131c31;
+      --bg-surface: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --border-color: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-text: #0b1120;
+      --success-bg: rgba(22, 163, 74, 0.2);
+      --success-border: #22c55e;
+      --success-text: #bbf7d0;
+      --error-bg: rgba(220, 38, 38, 0.2);
+      --error-border: #ef4444;
+      --error-text: #fecaca;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Cairo", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+
+    .top-bar {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.9rem 0;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .top-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: var(--primary-text);
+      font-weight: 800;
+      font-size: 1.1rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title { font-size: 1.15rem; font-weight: 800; }
+    .brand-subtitle { font-size: 0.82rem; color: var(--text-muted); }
+
+    .main-nav { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .nav-btn, .theme-btn, .track-btn, .filter-btn, .exam-tab-btn, .btn-primary, .btn-secondary {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn.active, .track-btn.active, .exam-tab-btn.active, .filter-btn.active, .btn-primary {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    .nav-btn:hover:not(.active), .track-btn:hover:not(.active), .exam-tab-btn:hover:not(.active), .btn-secondary:hover, .theme-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .view-section { display: none; padding: 1.5rem 0 3rem; }
+    .view-section.active { display: block; }
+
+    .controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .track-switcher { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .priority-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-right: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .section-heading { margin-bottom: 1.25rem; }
+    .section-heading h2 { font-size: 1.4rem; font-weight: 800; margin-bottom: 0.25rem; }
+    .section-heading p { color: var(--text-muted); font-size: 0.95rem; }
+
+    .subjects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .subject-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.2rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .subject-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+    .subject-title { font-size: 1.1rem; font-weight: 800; }
+
+    .countdown-tag {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .subject-meta { font-size: 0.88rem; color: var(--text-muted); margin-top: 0.35rem; }
+    .subject-actions { display: flex; flex-direction: column; gap: 0.55rem; }
+
+    .exam-tabs { display: flex; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 1.15rem; }
+
+    .meta-card, .score-strip, .mcq-card, .essay-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.15rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow);
+    }
+
+    .score-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      position: sticky;
+      top: 4.5rem;
+      z-index: 30;
+    }
+
+    .score-stats { display: flex; gap: 1.25rem; font-size: 0.98rem; }
+    .mcq-question { font-size: 1.02rem; font-weight: 700; margin-bottom: 0.85rem; }
+    .mcq-options { display: grid; gap: 0.55rem; }
+
+    .mcq-option {
+      width: 100%;
+      text-align: right;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mcq-option:hover:not(:disabled) { border-color: var(--primary); }
+    .mcq-option:disabled { cursor: default; }
+
+    .mcq-option.correct {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .mcq-option.wrong {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .explanation-panel {
+      display: none;
+      margin-top: 0.9rem;
+      padding: 0.9rem 1rem;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border-right: 4px solid var(--primary);
+      color: var(--text-main);
+      font-size: 0.94rem;
+    }
+
+    .explanation-panel.show { display: block; }
+    .exp-badge { display: inline-block; font-weight: 800; margin-bottom: 0.3rem; }
+    .exp-badge.ok { color: var(--success-border); }
+    .exp-badge.no { color: var(--error-border); }
+
+    .essay-section { margin-top: 2rem; }
+    .essay-section h3 { font-size: 1.25rem; font-weight: 800; margin-bottom: 0.85rem; }
+    .essay-card h4 { font-size: 1.05rem; font-weight: 800; margin-bottom: 0.6rem; color: var(--primary); }
+    .essay-topics { padding-right: 1.25rem; }
+    .essay-topics li { margin-bottom: 0.4rem; font-weight: 600; }
+
+    .essay-details { border-bottom: 1px solid var(--border-color); padding: 0.7rem 0; }
+    .essay-details:last-child { border-bottom: none; }
+    .essay-details summary { font-weight: 700; cursor: pointer; }
+
+    .essay-answer {
+      margin-top: 0.55rem;
+      padding: 0.85rem;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      white-space: pre-line;
+      font-size: 0.94rem;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.hidden { display: none; }
+
+    .modal-box {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 760px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .timer-pill {
+      display: inline-block;
+      margin-top: 0.25rem;
+      padding: 0.15rem 0.6rem;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .modal-body { padding: 1.25rem; overflow-y: auto; }
+
+    .site-footer {
+      border-top: 1px solid var(--border-color);
+      padding: 1.25rem 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+  </style>
 </head>
 <body>
   <header class="top-bar">
@@ -30,7 +358,6 @@
   </header>
 
   <main class="container">
-    <!-- القسم الأول: الرئيسية والمواد والمسارات -->
     <section id="view-hub" class="view-section active">
       <div class="controls-bar">
         <div class="track-switcher" role="group" aria-label="اختيار المسار">
@@ -50,7 +377,6 @@
       <div id="subjects-grid" class="subjects-grid"></div>
     </section>
 
-    <!-- القسم الثاني: امتحانات السنوات السابقة -->
     <section id="view-past-exams" class="view-section">
       <div class="section-heading">
         <h2>امتحانات السنوات السابقة</h2>
@@ -80,7 +406,6 @@
       <div id="pe-essay-list" class="essay-section"></div>
     </section>
 
-    <!-- نافذة الاختبار المحاكي للمقررات (60 سؤال / 90 دقيقة) -->
     <div id="mock-exam-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-box">
         <div class="modal-header">
@@ -101,7 +426,747 @@
     </div>
   </footer>
 
-  <script src="data.js"></script>
-  <script src="script.js"></script>
+  <script>
+    const DRIVE_BOOKS_URL = "https://drive.google.com/file/d/1-8Vah0HRusziKv9bi15p4F1Q0VBqOcaw/view?usp=sharing";
+
+    const subjectsData = [
+      {
+        id: "communication-disorders",
+        title: "اضطرابات التواصل",
+        tracks: ["teacher", "specialist"],
+        examDate: "2026-12-21",
+        examDateLabel: "الإثنين 21 ديسمبر 2026",
+        bookUrl: DRIVE_BOOKS_URL,
+        formsUrl: "#forms-communication-disorders",
+        lastNightSummary: "التركيز على تصنيف اضطرابات النطق والكلام واللغة، الفروق بين الحبسة الكلامية والتأتأة، ودور المعلم والأخصائي في الاكتشاف المبكر.",
+        sampleQuestions: [
+          {
+            q: "يُعد التأخر اللغوي البسيط من الاضطرابات المرتبطة بـ:",
+            options: ["نمو اللغة الاستقبالية والتعبيرية", "فقدان السمع الكلي فقط", "اضطرابات الصوت العضوية", "البلع العصبي"],
+            correct: 0,
+            explanation: "التأخر اللغوي يرتبط ببطء اكتساب اللغة مقارنة بالعمر الزمني للطفل في الجوانب الاستقبالية أو التعبيرية."
+          }
+        ]
+      },
+      {
+        id: "psychological-counseling",
+        title: "الإرشاد النفسي والتربوي",
+        tracks: ["teacher", "specialist"],
+        examDate: "2026-12-22",
+        examDateLabel: "الثلاثاء 22 ديسمبر 2026",
+        bookUrl: DRIVE_BOOKS_URL,
+        formsUrl: "#forms-counseling",
+        lastNightSummary: "مراجعة نظريات الإرشاد (المتمركز حول العميل، السلوكي، المعرفي)، خطوات الجلسة الإرشادية، وأخلاقيات المرشد التربوي.",
+        sampleQuestions: [
+          {
+            q: "مؤسس نظرية الإرشاد المتمركز حول العميل هو:",
+            options: ["كارل روجرز", "ألبرت إليس", "بورهوس سكينر", "سيجموند فرويد"],
+            correct: 0,
+            explanation: "كارل روجرز هو رائد الاتجاه الإنساني والإرشاد المتمركز حول العميل القائم على التقبل غير المشروط والتقمص الوجداني."
+          }
+        ]
+      },
+      {
+        id: "philosophical-foundations",
+        title: "الأصول الفلسفية للتربية",
+        tracks: ["teacher", "specialist"],
+        examDate: "2026-12-26",
+        examDateLabel: "السبت 26 ديسمبر 2026",
+        bookUrl: DRIVE_BOOKS_URL,
+        formsUrl: null,
+        lastNightSummary: "مقارنة الفلسفات التربوية (المثالية، الواقعية، البراجماتية، الماركسية، الإسلامية) من حيث نظرتها للطبيعة الإنسانية والمعرفة والقيم.",
+        sampleQuestions: [
+          {
+            q: "ترى الفلسفة الواقعية أن الأشياء المحيطة بنا:",
+            options: ["لها وجود حقيقي مستقل عن العقل", "مجرد أفكار في العقل", "تتغير بتغير المنفعة فقط", "لا يمكن معرفتها إطلاقاً"],
+            correct: 0,
+            explanation: "تؤمن الواقعية باستقلال العالم المادي الخارجي عن إدراك العقل البشري."
+          }
+        ]
+      },
+      {
+        id: "mental-health",
+        title: "الصحة النفسية",
+        tracks: ["teacher", "specialist"],
+        examDate: "2026-12-29",
+        examDateLabel: "الثلاثاء 29 ديسمبر 2026",
+        bookUrl: DRIVE_BOOKS_URL,
+        formsUrl: null,
+        lastNightSummary: "الفرق بين العصاب والذهان، الحيل الدفاعية النفسية، خطوات التشخيص (الفحص، التشخيص، المآل)، وأساليب العلاج السلوكي.",
+        sampleQuestions: [
+          {
+            q: "يُعد حجر الزاوية للتشخيص الموفق والعلاج الناجح:",
+            options: ["الفحص", "المآل", "العرض", "التخمين"],
+            correct: 0,
+            explanation: "الفحص الدقيق لبيانات الحالة وتاريخها هو الأساس الذي يبنى عليه التشخيص الصحيح."
+          }
+        ]
+      },
+      {
+        id: "human-rights",
+        title: "حقوق الإنسان",
+        tracks: ["teacher", "specialist"],
+        examDate: "2027-01-02",
+        examDateLabel: "السبت 2 يناير 2027",
+        bookUrl: DRIVE_BOOKS_URL,
+        formsUrl: null,
+        lastNightSummary: "الأجيال الثلاثة لحقوق الإنسان، الإعلان العالمي لحقوق الإنسان 1948، والحقوق الدستورية والمواطنة.",
+        sampleQuestions: [
+          {
+            q: "صدر الإعلان العالمي لحقوق الإنسان عن الجمعية العامة للأمم المتحدة عام:",
+            options: ["1948", "1945", "1952", "1966"],
+            correct: 0,
+            explanation: "اعتمدت الجمعية العامة للأمم المتحدة الإعلان العالمي لحقوق الإنسان في 10 ديسمبر 1948."
+          }
+        ]
+      },
+      {
+        id: "it-education",
+        title: "تكنولوجيا المعلومات",
+        tracks: ["teacher", "specialist"],
+        examDate: "2027-01-05",
+        examDateLabel: "الثلاثاء 5 يناير 2027",
+        bookUrl: DRIVE_BOOKS_URL,
+        formsUrl: null,
+        lastNightSummary: "البنية التحتية للشبكات، أمن المعلومات، الحوسبة السحابية، وتطبيقات الذكاء الاصطناعي في التعليم.",
+        sampleQuestions: [
+          {
+            q: "البروتوكول المسؤول عن تأمين نقل البيانات عبر الويب هو:",
+            options: ["HTTPS", "FTP", "HTTP", "SMTP"],
+            correct: 0,
+            explanation: "يستخدم بروتوكول HTTPS التشفير عبر TLS/SSL لحماية البيانات المتبادلة بين المتصفح والخادم."
+          }
+        ]
+      },
+      {
+        id: "virtual-environments",
+        title: "الكائنات والبيئات الافتراضية",
+        tracks: ["specialist"],
+        examDate: "2027-01-09",
+        examDateLabel: "السبت 9 يناير 2027",
+        bookUrl: DRIVE_BOOKS_URL,
+        formsUrl: null,
+        lastNightSummary: "خصائص الواقع الافتراضي (VR) والواقع المعزز (AR)، معايير تصميم الكائنات ثلاثية الأبعاد، والتفاعل في البيئات الافتراضية التعليمية.",
+        sampleQuestions: [
+          {
+            q: "يتميز الواقع الافتراضي التفاعلي الكامل بخاصية:",
+            options: ["الانغماس الكامل والتفاعل الفوري", "عرض النصوص الثابتة فقط", "العمل بدون أي واجهات مستخدم", "الاعتماد على الورق المطبوع"],
+            correct: 0,
+            explanation: "الانغماس (Immersion) والتفاعل (Interaction) هما الركيزتان الأساسيتان لبيئات الواقع الافتراضي."
+          }
+        ]
+      }
+    ];
+
+    const pastExamsData = [
+      {
+        id: "philosophical-foundations-2024",
+        subject: "الأصول الفلسفية للتربية",
+        courseCode: "G2.4.1.2",
+        term: "الفصل الدراسي الأول (2023 - 2024)",
+        examDate: "31-12-2023",
+        duration: "ساعتان",
+        totalMarks: "40 درجة",
+        professor: "د. أمينة الأبيض",
+        mcq: [
+          {
+            id: 1,
+            question: "يرى أصحاب هذه الفلسفة أن كل الأشياء المحيطة بنا موجودة وجوداً حقيقياً مستقلاً وليست مجرد أفكار في عقولنا، وهذه الفلسفة هي:",
+            options: ["الفلسفة المثالية", "الفلسفة الواقعية", "الفلسفة الماركسية", "الفلسفة الإسلامية"],
+            correctIndex: 1,
+            explanation: "تؤمن الفلسفة الواقعية بأن العالم المادي المحسوس يتمتع بوجود حقيقي مستقل عن إدراك العقل البشري له، على عكس المثالية التي ترى أن الفكرة هي أصل الوجود."
+          },
+          {
+            id: 2,
+            question: "دراسة المعلم لفلسفة التربية ضمن برنامج إعداده تربوياً يسهم في تنمية قدراته:",
+            options: ["النقدية", "العصرية", "الفنية", "جميع ما سبق"],
+            correctIndex: 3,
+            explanation: "دراسة فلسفة التربية تزود المعلم برؤية شاملة تساعده على نقد الممارسات التربوية، ومواكبة مستجدات العصر، وتطوير مهاراته الفنية في التدريس."
+          },
+          {
+            id: 3,
+            question: "اهتم أتباع هذه الفلسفة بتنمية عقل التلاميذ اهتماماً كبيراً حيث اهتموا بشحن عقول التلاميذ بكم هائل من المعرفة وأهملوا تنمية أجسامهم وحواسهم، وهؤلاء أتباع:",
+            options: ["الفلسفة البراجماتية", "الفلسفة الإسلامية", "الفلسفة المثالية", "الفلسفة الواقعية"],
+            correctIndex: 2,
+            explanation: "تُعلي الفلسفة المثالية من شأن العقل والروح على حساب الجسد والمادة، لذا ركزت مناهجها على المعارف النظرية وتدريب العقل وأهملت الجانب البدني والحسي."
+          },
+          {
+            id: 4,
+            question: "هذه النفس هي أدنى أنواع النفوس وتوجد في النبات والحيوان والإنسان، وهذه النفس هي النفس:",
+            options: ["النامية", "الناطقة", "الحاسة", "لا أحد مما سبق"],
+            correctIndex: 0,
+            explanation: "بحسب التصنيف الفلسفي، النفس النامية (النباتية) هي أدنى مراتب النفس وتختص بالتغذية والنمو والتكاثر، ويشترك فيها النبات والحيوان والإنسان، تليها الحاسة ثم الناطقة."
+          },
+          {
+            id: 5,
+            question: "يعتقد أصحاب هذه الفلسفة أن الدين وسيلة لتخدير الشعوب، وهذه الفلسفة هي:",
+            options: ["الفلسفة المثالية", "الفلسفة الماركسية", "الفلسفة الواقعية", "الفلسفة البراجماتية"],
+            correctIndex: 1,
+            explanation: "تتبنى الفلسفة الماركسية نظرة مادية بحتة للتاريخ والمجتمع، وتعتبر الدين وسيلة لتخدير الشعوب وصرفهم عن واقعهم المادي وصراع الطبقات."
+          }
+        ],
+        essaySections: [
+          {
+            title: "السؤال الثاني (أجب عن أربع من الموضوعات التالية — 20 درجة)",
+            topics: [
+              "أهمية دراسة الأصول الفلسفية للطالب المعلم.",
+              "الطبيعة الإنسانية لدى الفلسفة البراجماتية.",
+              "المعرفة لدى التيار الواقعي.",
+              "الفرق بين التفكير العلمي والتفكير الفلسفي.",
+              "المعرفة لدى الفلسفة المثالية.",
+              "بعض المشكلات التي تواجه حاضرنا التعليمي."
+            ]
+          },
+          {
+            title: "السؤال الثالث (أجب عن أربع مما يلي — 20 درجة)",
+            topics: [
+              "الطبيعة الإنسانية لدى الفلسفة الإسلامية.",
+              "القيم لدى الفلسفة المثالية.",
+              "الطبيعة الإنسانية لدى الفلسفة الواقعية.",
+              "المقصود بالفلسفة والمقصود بالتربية والعلاقة بينهما.",
+              "أهم المبادئ التي تقوم عليها الفلسفة الإسلامية.",
+              "أثر الفلسفة المثالية على مؤسستنا التعليمية."
+            ]
+          }
+        ],
+        essayQuestionBank: []
+      },
+      {
+        id: "mental-health-2023",
+        subject: "الصحة النفسية",
+        courseCode: "2.4.1.1",
+        term: "الفصل الدراسي الأول (2022 - 2023)",
+        examDate: "27-12-2022",
+        duration: "ساعتان",
+        totalMarks: "40 درجة",
+        professor: "أ.د.م / منى الدهان",
+        mcq: [
+          {
+            id: 1,
+            question: "هو تعبير عن اضطراب أو علامة من علامات المرض:",
+            options: ["المرض النفسي", "التوافق", "التشخيص", "العرض"],
+            correctIndex: 3,
+            explanation: "العرض هو العلامة الظاهرة أو التعبير الدال على وجود اضطراب نفسي كامن، والتعرف المبكر على الأعراض يسهل عملية العلاج."
+          },
+          {
+            id: 2,
+            question: "هو حجر الزاوية للتشخيص الموفق والعلاج الناجح:",
+            options: ["التشخيص", "الفحص", "المآل", "العلاج"],
+            correctIndex: 1,
+            explanation: "الفحص النفسي الشامل والدقيق لجمع المعلومات عن العميل هو الأساس (حجر الزاوية) الذي يُبنى عليه التشخيص الصحيح ومن ثم اختيار الخطة العلاجية المناسبة."
+          },
+          {
+            id: 3,
+            question: "تستخدم في علاج الرهاب والخوف:",
+            options: ["الغمر", "الإطفاء", "التعزيز الموجب", "التحصين التدريجي"],
+            correctIndex: 3,
+            explanation: "التحصين التدريجي (إزالة الحساسية المنظم) هو الأسلوب السلوكي الأنسب لعلاج المخاوف المرضية والرهاب عبر تعريض المريض للمثير المخيف تدريجياً مع الاسترخاء."
+          },
+          {
+            id: 4,
+            question: "هي أساليب غير مباشرة يلجأ إليها الفرد لتحقيق التوافق النفسي:",
+            options: ["الحيل الدفاعية", "أبعاد التوافق", "التوافق النفسي", "الصحة النفسية"],
+            correctIndex: 0,
+            explanation: "الحيل الدفاعية النفسية هي آليات لاشعورية يوظفها الفرد لتخفيف حدة التوتر والقلق وحماية تقدير الذات بطرق غير مباشرة."
+          },
+          {
+            id: 5,
+            question: "هو نتيجة لعدم استمرار التعزيز:",
+            options: ["التعزيز السالب", "الإطفاء", "التعزيز الموجب", "العقاب"],
+            correctIndex: 1,
+            explanation: "الإطفاء في العلاج السلوكي يحدث عندما يتوقف تقديم المعزز الذي كان يحافظ على استمرار السلوك، مما يؤدي إلى تلاشي هذا السلوك تدريجياً."
+          },
+          {
+            id: 6,
+            question: "كل مما يأتي من العوامل المؤثرة في التوافق ما عدا:",
+            options: ["الاكتئاب", "تقبل الذات", "صلابة السلوك", "إكساب المهارات"],
+            correctIndex: 2,
+            explanation: "التوافق يتطلب المرونة النفسية والقدرة على التعديل وتقبل الذات واكتساب المهارات، أما صلابة السلوك والجمود فهما من معوقات التوافق لا عوامله."
+          },
+          {
+            id: 7,
+            question: "هي حالة دائمة نسبياً يكون فيها الفرد متوافقاً مع نفسه وبيئته ويشعر بالسعادة مع نفسه ومع الآخرين ويكون قادراً على تحقيق ذاته:",
+            options: ["الصحة النفسية", "التحليل النفسي", "التوافق النفسي", "الصحة الجسمية"],
+            correctIndex: 0,
+            explanation: "هذا هو التعريف الإيجابي الشامل للصحة النفسية، حيث لا تقتصر على مجرد الخلو من المرض بل تشمل التوافق الذاتي والاجتماعي وتحقيق الذات."
+          },
+          {
+            id: 8,
+            question: "يبدو الشخص غريباً شاذاً يضطرب اضطراباً واضحاً لا سيما في حالات النكوص الشديد من السلوك العام لمرض:",
+            options: ["العصاب", "القلق", "الصحة النفسية", "الذهان"],
+            correctIndex: 3,
+            explanation: "الذهان اضطراب عقلي جسيم تنفصل فيه الشخصية عن الواقع ويظهر فيه شذوذ واضح في السلوك والتفكير والانفعال، بخلاف العصاب."
+          },
+          {
+            id: 9,
+            question: "هدف ....... هو الحصول على أساس لتحديد العلاج:",
+            options: ["الفحص", "التشخيص", "المآل", "العلاج"],
+            correctIndex: 1,
+            explanation: "التشخيص هو تحديد نوع المرض وأصله ودينامياته، والهدف المباشر منه هو وضع أساس علمي سليم لاختيار خطة العلاج."
+          },
+          {
+            id: 10,
+            question: "من أسباب الأمراض النفسية الفسيولوجية:",
+            options: ["الصراع", "الحرمان", "التصادم بين الثقافات", "الشيخوخة"],
+            correctIndex: 0,
+            explanation: "الصراع النفسي المستمر والضغوط الانفعالية تؤدي إلى اضطرابات جسمية نفسية المنشأ (سيكوسوماتية)."
+          },
+          {
+            id: 11,
+            question: "لكي لا يحدث خطأ في التشخيص يجب الابتعاد عن:",
+            options: ["المقابلة", "الملاحظة", "الفحص", "التخمين"],
+            correctIndex: 3,
+            explanation: "التشخيص العلمي يعتمد على المقابلة والملاحظة والفحص الدقيق، ويجب استبعاد التخمين والانطباعات الذاتية لتجنب أخطاء التشخيص."
+          },
+          {
+            id: 12,
+            question: "هي مجموعة متآلفة من الأعراض تحدد المرض وتفرق بين مرض وآخر:",
+            options: ["زملة الأعراض", "أصل الأعراض", "أهداف الأعراض", "تعريف الأعراض"],
+            correctIndex: 0,
+            explanation: "زملة الأعراض (Syndrome) هي التجمع المترابط من الأعراض التي تظهر معاً وتميز اضطراباً نفسياً بعينه عن غيره."
+          },
+          {
+            id: 13,
+            question: "من حيل الدفاع الإبدالية:",
+            options: ["الإسقاط", "الإزاحة والتحويل", "التقمص", "الاحتواء"],
+            correctIndex: 1,
+            explanation: "الإزاحة (نقل الانفعال من مصدره الأصلي إلى بديل أقل تهديداً) والتحويل من أبرز الحيل الدفاعية الإبدالية."
+          },
+          {
+            id: 14,
+            question: "يتضمن ....... الاختيار المناسب للمهنة والاستعداد لها والشعور بالرضا والنجاح:",
+            options: ["التوافق الشخصي", "التوافق المهني", "التوافق الاجتماعي", "التوافق النفسي"],
+            correctIndex: 1,
+            explanation: "التوافق المهني هو أحد أبعاد التوافق النفسي الرئيسية، ويتحقق بملاءمة قدرات الفرد وميوله لمهنته وشعوره بالرضا والإنجاز فيها."
+          },
+          {
+            id: 15,
+            question: "يتم تقديم المثير الواحد مرة واحدة حتى يتم النفور منه:",
+            options: ["الغمر", "الإطفاء", "التعزيز الموجب", "العقاب"],
+            correctIndex: 0,
+            explanation: "الغمر (Flooding) يقوم على مواجهة المريض بالمثير المسبب للقلق دفعة واحدة وبصورة مكثفة حتى ينطفئ القلق."
+          },
+          {
+            id: 16,
+            question: "هو الارتفاع بالدوافع التي لا يقبلها المجتمع وتصعيدها إلى مستوى أعلى:",
+            options: ["التعويض", "التقمص", "الإعلاء", "الاحتواء"],
+            correctIndex: 2,
+            explanation: "الإعلاء (التسامي) هو حيلة دفاعية إيجابية يتم فيها توجيه الطاقة الغريزية أو غير المقبولة اجتماعياً نحو أنشطة فنية أو علمية أو رياضية بناءة."
+          },
+          {
+            id: 17,
+            question: "العلاج غير المنتظم ونقص التعاون من جانب المريض بإهمال العلاج يؤدي إلى:",
+            options: ["النكسات", "القلق الخفيف", "الاضطرابات البسيطة", "التعافي"],
+            correctIndex: 0,
+            explanation: "عدم الالتزام بالخطة العلاجية أو التوقف المفاجئ عنها يضعف التحسن ويؤدي غالباً إلى عودة الأعراض وحدوث الانتكاس."
+          },
+          {
+            id: 18,
+            question: "اضطراب التنشئة يعد من:",
+            options: ["العوامل الدراسية", "العوامل الحيوية", "العوامل البيئية", "العوامل الفسيولوجية"],
+            correctIndex: 2,
+            explanation: "أساليب التنشئة الأسرية والاجتماعية الخاطئة تقع ضمن العوامل البيئية النفسية الاجتماعية المؤثرة في الصحة النفسية."
+          },
+          {
+            id: 19,
+            question: "هو مستقبل المرض في ضوء حاضره:",
+            options: ["التشخيص", "المآل", "التشخيص الفارق", "الفحص"],
+            correctIndex: 1,
+            explanation: "المآل (Prognosis) هو التنبؤ بمسار المرض ومستقبله واحتمالات الشفاء أو الانتكاس بناءً على بدايته وأسبابه وأعراضه."
+          },
+          {
+            id: 20,
+            question: "هو اجتناب ينشأ عن وجود موقفين كلاهما غير مرغوب فيه للفرد:",
+            options: ["صراع الإقدام", "القلق", "صراع الإحجام", "صراع الإقدام الإحجام"],
+            correctIndex: 2,
+            explanation: "صراع الإحجام (إحجام - إحجام) يحدث عندما يضطر الفرد للاختيار بين موقفين كلاهما منفر وغير مرغوب فيه فيحاول تجنبهما."
+          }
+        ],
+        essaySections: [
+          {
+            title: "الأسئلة المقالية في ورقة امتحان الصحة النفسية (2022 - 2023)",
+            topics: [
+              "السؤال الأول (ب): قارن بين كلاً من العصاب والذهان.",
+              "السؤال الأول (جـ): تناول بالشرح أسباب الأمراض النفسية."
+            ]
+          }
+        ],
+        essayQuestionBank: [
+          {
+            q: "ما المقصود بالصحة النفسية؟ وتعريف التحليل النفسي؟",
+            a: "الصحة النفسية: هي حالة دائمة نسبياً يكون فيها الفرد متوافقاً مع نفسه ومع بيئته ويشعر بالسعادة مع نفسه ومع الآخرين ويكون قادراً على تحقيق ذاته.\nالتحليل النفسي: هي حالة من الخلو من المرض ولا يأتي إلا في حالة التوافق بين عناصر الشخصية (الهو والأنا والأنا الأعلى)."
+          },
+          {
+            q: "ما الفرق بين الاتجاه السلوكي والإنساني؟",
+            a: "الاتجاه السلوكي: هو أن يأتي الإنسان بالسلوك المناسب في كل موقف.\nالاتجاه الإنساني: هو تحقيق الذات والتوافق بين الوظائف النفسية المختلفة."
+          },
+          {
+            q: "ما هي مؤشرات الصحة النفسية من وجهة نظر الإسلام؟",
+            a: "1. علاقة العبد بربه.\n2. علاقة الفرد بنفسه.\n3. أن يعرف الفرد حاجاته ودوافعه ورغباته.\n4. علاقة الفرد بالناس.\n5. علاقة الفرد الاجتماعية.\n6. الإقبال على الحياة."
+          },
+          {
+            q: "ما هي خصائص الشخصية السوية؟",
+            a: "1. تقبل الفرد ذاته وشعوره بالرضا عن نفسه (يكتسب صداقة الآخرين - يضع لنفسه خططاً تعليمية ومهنية - يعبر عن مشاعره للآخرين).\n2. الشعور بالاستقلال وتحمل المسؤولية.\n3. التحرر من الشعور بالذنب والخوف.\n4. القدرة على مواجهة الواقع وحل مشكلاته بشكل موضوعي واقعي."
+          },
+          {
+            q: "ما هي خصائص الفرد الذي يتمتع بالصحة النفسية؟",
+            a: "1. هو الفرد المتوافق مع ذاته.\n2. هو الفرد الذي تخلو حياته من الاضطرابات والصراعات المستمرة.\n3. الشعور بالرضا عن ماضيه وحاضره ومستقبله.\n4. راضٍ عن عمله ويتحمل مسؤولية أعماله.\n5. يتمتع بالشخصية المتكاملة."
+          },
+          {
+            q: "ما المقصود بالتوافق النفسي وما أبعاده؟",
+            a: "التوافق النفسي: هو عملية دينامية مستمرة تتناول السلوك والبيئة بالتغيير والتعديل.\nأبعاد التوافق النفسي:\n1. التوافق الشخصي: السعادة مع النفس والسلام الداخلي.\n2. التوافق الاجتماعي: السعادة مع الآخرين والالتزام بأخلاقيات المجتمع.\n3. التوافق المهني: يتضمن الاختيار المناسب للمهنة."
+          },
+          {
+            q: "ما المقصود بالغرائز؟",
+            a: "هي المحركات الأولى للسلوك مثل الجوع والعطش والجنس والأمومة."
+          },
+          {
+            q: "ما المقصود بالتوافق وحيل الدفاع النفسي؟",
+            a: "هي أساليب توافقية لاشعورية يلجأ إليها الفرد حتى يتخلص من القلق والاحتفاظ بالثقة بالنفس."
+          },
+          {
+            q: "المقارنة بين العصاب والذهان من حيث الأسباب والعلاج والسلوك العام والنشاط العقلي والانفعال والشخصية والمآل؟",
+            a: "• الأسباب: العصاب (الأسباب الوراثية نادرة، والعوامل نفسية المنشأ، ولا دور للعوامل العصبية والسمية) / الذهان (الأسباب الوراثية والتكوينية والعصبية والسمية مهمة بجانب العوامل النفسية).\n• العلاج: العصاب (لا يحتاج إلى إيداع بمستشفى، العلاج النفسي فعال والمتابعة هامة) / الذهان (يحتاج إلى إيداع بمستشفى، العلاج النفسي الطبي الاجتماعي هو الفعال).\n• السلوك العام: العصاب (يساير المعايير ويهتم بنفسه وبيئته ولا تؤثر التجارب الداخلية على السلوك الخارجي) / الذهان (لا يساير المعايير ولا يهتم بنفسه وتؤثر التجارب الداخلية على السلوك الخارجي).\n• النشاط العقلي: العصاب (التحكم العقلي عادي والفهم يضطرب قليلاً) / الذهان (التحكم العقلي مضطرب والفهم يضطرب بشدة).\n• الانفعال: العصاب (تتغير تغيراً خفيفاً والاكتئاب منشؤه الواقع) / الذهان (تتغير تغيراً كبيراً والاكتئاب منشؤه ذاتي).\n• الشخصية: العصاب (تبقى متكاملة أو متماسكة) / الذهان (تتفكك وتتشوه).\n• المآل: العصاب (التحسن ممكن مع العلاج المناسب) / الذهان (التحسن ممكن ولكن النكسات محتملة)."
+          },
+          {
+            q: "تكلم عن أسباب المرض النفسي؟",
+            a: "1. الأسباب الأصلية: هي الأسباب غير المباشرة التي تمهد لحدوث المرض والعيوب الوراثية.\n2. الأسباب الحيوية والبيولوجية: هي الأسباب الجسمية المنشأ مثل الاضطرابات الفسيولوجية.\n3. الأسباب المساعدة: هي الأحداث الأخيرة السابقة للمرض النفسي."
+          },
+          {
+            q: "ما المقصود بالأعراض؟ وما أهدافها؟",
+            a: "الأعراض: هي تعبير عن الاضطراب وعلامة من علامات المرض النفسي وكلما أمكن التعرف عليها مبكراً كان أفضل من الناحية العلاجية.\nالأهداف:\n• أهداف أولية: السيطرة على القلق - إشباع الدوافع - حل الصراع - تقوية الكبت.\n• أهداف ثانوية: الهروب - الفوز بمحبة الآخرين - تعويض النقص والعجز - المحافظة على كيان الشخصية."
+          },
+          {
+            q: "ما المقصود بالفحص وما أهدافه وما شروطه؟",
+            a: "الفحص: هو حجر الزاوية للتشخيص الموفق والعلاج الناجح.\nالأهداف: فهم شخصية العميل دينامياً ووظيفياً والوقوف على نواحي قوته وضعفه وتحديد الاضطرابات الشخصية التي تؤثر على سعادته.\nالشروط: الدقة والموضوعية - تنظيم المعلومات - سرية المعلومات - تقييم المعلومات."
+          },
+          {
+            q: "ما المقصود بالتشخيص وما هدفه؟",
+            a: "التشخيص: هو فن وسبيل للتعرف على أصل ونوع المرض وهو عملية معقدة وتتضمن التعرف على ديناميات الشخص.\nالهدف: الحصول على أساس لتحديد العلاج."
+          },
+          {
+            q: "ما المقصود بالمآل وما هدفه؟",
+            a: "المآل: هو التنبؤ الذي يتحدد في ضوء بداية المرض وأسبابه وأعراضه ومكاسبه.\nالهدف: توجيه وتحسين عملية العلاج في ضوء المآل المتوقع وتحديد أنسب طرق العلاج لتحقيق أكبر قدر من النجاح."
+          },
+          {
+            q: "توضيح هذه العبارة: (قد عبر فلاح مريض بالاكتئاب عن اكتئابه بأنه يعيش في عالم ذهبت فيه الشمس ولن تعود أبداً)؟",
+            a: "حيث إن اضطراب المزاج يستمر مع المكتئب طوال الوقت مهما حاول أن يجد السعادة في العمل."
+          },
+          {
+            q: "ما هي أساليب العلاج السلوكي؟",
+            a: "1. التحصين التدريجي: يستخدم في علاج الرهاب والخوف المرضي.\n2. الغمر: يتم تقديم المثير الواحد مرة واحدة.\n3. الكف المتبادل: كف كلا من نمطين سلوكيين مترابطين.\n4. الاشتراط التجنبي: مثل الصدمة الكهربائية.\n5. التعزيز الموجب: يتم إثابة السلوك المرغوب فيه سواء مادياً أو معنوياً.\n6. التعزيز السالب: مثل علاج مص الأصابع.\n7. العقاب والخبرة المنفرة.\n8. الثواب والعقاب في علاج اللزمات الحركية.\n9. الإطفاء: نتيجة لعدم استمرار التعزيز.\n10. علاج التقيؤ: علاج إدمان الكحوليات."
+          },
+          {
+            q: "ما مفهوم الاكتئاب وما تصنيفاته؟",
+            a: "مفهوم الاكتئاب: هو صعوبة في التفكير وكآبة تصيب النفس.\nالتصنيفات: الاكتئاب الثانوي - التفاعلي - الذهاني - الخفيف - المزمن - الشرطي - الصافي."
+          }
+        ]
+      }
+    ];
+
+    document.addEventListener("DOMContentLoaded", () => {
+      let currentTrack = "teacher";
+      let lastNightMode = false;
+      let currentPastExamId = "philosophical-foundations-2024";
+      let timerInterval = null;
+
+      const themeToggleBtn = document.getElementById("theme-toggle");
+      const savedTheme = localStorage.getItem("saj-theme") || "light";
+      if (savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        themeToggleBtn.textContent = "الوضع النهاري";
+      }
+
+      themeToggleBtn.addEventListener("click", () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          localStorage.setItem("saj-theme", "light");
+          themeToggleBtn.textContent = "الوضع الليلي";
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          localStorage.setItem("saj-theme", "dark");
+          themeToggleBtn.textContent = "الوضع النهاري";
+        }
+      });
+
+      const navBtns = document.querySelectorAll(".nav-btn");
+      const views = document.querySelectorAll(".view-section");
+
+      navBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          navBtns.forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          const target = btn.dataset.view;
+          views.forEach(v => v.classList.remove("active"));
+          document.getElementById(`view-${target}`).classList.add("active");
+        });
+      });
+
+      function getDaysRemaining(dateStr) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const target = new Date(dateStr);
+        target.setHours(0, 0, 0, 0);
+        return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      }
+
+      function renderHub() {
+        const filtered = subjectsData
+          .filter(s => s.tracks.includes(currentTrack))
+          .sort((a, b) => new Date(a.examDate) - new Date(b.examDate));
+
+        const nextSubject = filtered.find(s => getDaysRemaining(s.examDate) >= 0) || filtered[0];
+        const banner = document.getElementById("priority-banner");
+        if (nextSubject) {
+          const days = getDaysRemaining(nextSubject.examDate);
+          const dayText = days > 0 ? `متبقي ${days} يوم` : days === 0 ? "الامتحان اليوم" : "تم عقد الامتحان";
+          banner.innerHTML = `
+            <strong>أولوية المذاكرة الحالية (${currentTrack === "teacher" ? "مسار المعلم" : "مسار الأخصائي"}):</strong>
+            مادة <strong>${nextSubject.title}</strong> — موعد الامتحان: ${nextSubject.examDateLabel} (${dayText})
+          `;
+        }
+
+        const grid = document.getElementById("subjects-grid");
+        grid.innerHTML = "";
+
+        filtered.forEach(sub => {
+          const days = getDaysRemaining(sub.examDate);
+          const countdownLabel = days > 0 ? `باقي ${days} يوم` : days === 0 ? "اليوم" : "منتهي";
+
+          const card = document.createElement("div");
+          card.className = "subject-card";
+
+          const formsButtonHtml = sub.formsUrl
+            ? `<a href="${sub.formsUrl}" class="btn-secondary">أسئلة وتدريبات Google Forms</a>`
+            : "";
+
+          const lastNightBox = lastNightMode
+            ? `<div class="explanation-panel show" style="margin-top:0.5rem;"><strong>ملخص ليلة الامتحان:</strong><p>${sub.lastNightSummary}</p></div>`
+            : "";
+
+          card.innerHTML = `
+            <div>
+              <div class="subject-top">
+                <h3 class="subject-title">${sub.title}</h3>
+                <span class="countdown-tag">${countdownLabel}</span>
+              </div>
+              <p class="subject-meta">موعد الامتحان: ${sub.examDateLabel}</p>
+              ${lastNightBox}
+            </div>
+            <div class="subject-actions">
+              <a href="${sub.bookUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary">فتح الكتاب الرسمي (Google Drive)</a>
+              <button class="btn-primary start-mock-btn" data-sub-id="${sub.id}">بدء اختبار محاكاة (60 سؤال / 90 دقيقة)</button>
+              ${formsButtonHtml}
+            </div>
+          `;
+
+          card.querySelector(".start-mock-btn").addEventListener("click", () => openMockModal(sub));
+          grid.appendChild(card);
+        });
+      }
+
+      document.querySelectorAll(".track-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".track-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentTrack = btn.dataset.track;
+          renderHub();
+        });
+      });
+
+      const lastNightBtn = document.getElementById("last-night-toggle");
+      lastNightBtn.addEventListener("click", () => {
+        lastNightMode = !lastNightMode;
+        lastNightBtn.classList.toggle("active", lastNightMode);
+        renderHub();
+      });
+
+      const modal = document.getElementById("mock-exam-modal");
+      const closeModalBtn = document.getElementById("close-modal-btn");
+
+      function openMockModal(subject) {
+        document.getElementById("modal-exam-title").textContent = `اختبار محاكاة: ${subject.title} (60 سؤالاً)`;
+        const body = document.getElementById("modal-exam-body");
+
+        const questions = Array.from({ length: 60 }, (_, idx) => {
+          const base = subject.sampleQuestions[idx % subject.sampleQuestions.length];
+          return { ...base, num: idx + 1 };
+        });
+
+        body.innerHTML = questions.map(item => `
+          <div class="mcq-card">
+            <div class="mcq-question">${item.num}. ${item.q}</div>
+            <div class="mcq-options">
+              ${item.options.map((opt, i) => `
+                <button class="mcq-option" data-q="${item.num}" data-opt="${i}" data-correct="${item.correct}">${opt}</button>
+              `).join("")}
+            </div>
+            <div class="explanation-panel" id="mock-exp-${item.num}">
+              <span class="exp-badge" id="mock-status-${item.num}"></span>
+              <p>${item.explanation}</p>
+            </div>
+          </div>
+        `).join("");
+
+        body.querySelectorAll(".mcq-option").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const qNum = btn.dataset.q;
+            const chosen = Number(btn.dataset.opt);
+            const correct = Number(btn.dataset.correct);
+            const siblings = body.querySelectorAll(`.mcq-option[data-q="${qNum}"]`);
+
+            siblings.forEach(s => {
+              s.disabled = true;
+              const idx = Number(s.dataset.opt);
+              if (idx === correct) s.classList.add("correct");
+              if (idx === chosen && chosen !== correct) s.classList.add("wrong");
+            });
+
+            const exp = document.getElementById(`mock-exp-${qNum}`);
+            const status = document.getElementById(`mock-status-${qNum}`);
+            status.textContent = chosen === correct ? "إجابة صحيحة" : "إجابة غير صحيحة";
+            status.className = `exp-badge ${chosen === correct ? "ok" : "no"}`;
+            exp.classList.add("show");
+          });
+        });
+
+        clearInterval(timerInterval);
+        let secondsLeft = 90 * 60;
+        const timerEl = document.getElementById("modal-exam-timer");
+        timerEl.textContent = "90:00";
+
+        timerInterval = setInterval(() => {
+          secondsLeft--;
+          if (secondsLeft <= 0) {
+            clearInterval(timerInterval);
+            timerEl.textContent = "انتهى الوقت";
+            return;
+          }
+          const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+          const secs = String(secondsLeft % 60).padStart(2, "0");
+          timerEl.textContent = `${mins}:${secs}`;
+        }, 1000);
+
+        modal.classList.remove("hidden");
+      }
+
+      closeModalBtn.addEventListener("click", () => {
+        clearInterval(timerInterval);
+        modal.classList.add("hidden");
+      });
+
+      function renderPastExam(examId) {
+        currentPastExamId = examId;
+        const exam = pastExamsData.find(e => e.id === examId) || pastExamsData[0];
+        let answeredCount = 0;
+        let correctCount = 0;
+
+        document.getElementById("past-exam-meta").innerHTML = `
+          <strong>المقرر:</strong> ${exam.subject} (${exam.courseCode}) &nbsp;|&nbsp;
+          <strong>الفصل الدراسي:</strong> ${exam.term} &nbsp;|&nbsp;
+          <strong>تاريخ الامتحان:</strong> ${exam.examDate} &nbsp;|&nbsp;
+          <strong>الزمن:</strong> ${exam.duration} &nbsp;|&nbsp;
+          <strong>أستاذ المقرر:</strong> ${exam.professor}
+        `;
+
+        document.getElementById("pe-answered").textContent = "0";
+        document.getElementById("pe-correct").textContent = "0";
+        document.getElementById("pe-total").textContent = exam.mcq.length;
+
+        const mcqList = document.getElementById("pe-mcq-list");
+        mcqList.innerHTML = "";
+
+        exam.mcq.forEach((item, index) => {
+          const card = document.createElement("div");
+          card.className = "mcq-card";
+
+          card.innerHTML = `
+            <div class="mcq-question">${index + 1}. ${item.question}</div>
+            <div class="mcq-options">
+              ${item.options.map((opt, idx) => `<button class="mcq-option" data-idx="${idx}">${opt}</button>`).join("")}
+            </div>
+            <div class="explanation-panel" id="pe-exp-${item.id}">
+              <span class="exp-badge" id="pe-status-${item.id}"></span>
+              <p>${item.explanation}</p>
+            </div>
+          `;
+
+          const optionBtns = card.querySelectorAll(".mcq-option");
+          optionBtns.forEach(btn => {
+            btn.addEventListener("click", () => {
+              const chosen = Number(btn.dataset.idx);
+              const isCorrect = chosen === item.correctIndex;
+
+              answeredCount++;
+              if (isCorrect) correctCount++;
+
+              document.getElementById("pe-answered").textContent = answeredCount;
+              document.getElementById("pe-correct").textContent = correctCount;
+
+              optionBtns.forEach((b, i) => {
+                b.disabled = true;
+                if (i === item.correctIndex) b.classList.add("correct");
+                if (i === chosen && !isCorrect) b.classList.add("wrong");
+              });
+
+              const expBox = document.getElementById(`pe-exp-${item.id}`);
+              const statusEl = document.getElementById(`pe-status-${item.id}`);
+              statusEl.textContent = isCorrect ? "إجابة صحيحة" : "إجابة غير صحيحة";
+              statusEl.className = `exp-badge ${isCorrect ? "ok" : "no"}`;
+              expBox.classList.add("show");
+            });
+          });
+
+          mcqList.appendChild(card);
+        });
+
+        const essayContainer = document.getElementById("pe-essay-list");
+        let essayHtml = `<h3>الأسئلة المقالية الخاصة بمادة ${exam.subject}</h3>`;
+
+        exam.essaySections.forEach(sec => {
+          essayHtml += `
+            <div class="essay-card">
+              <h4>${sec.title}</h4>
+              <ul class="essay-topics">
+                ${sec.topics.map(t => `<li>${t}</li>`).join("")}
+              </ul>
+            </div>
+          `;
+        });
+
+        if (exam.essayQuestionBank && exam.essayQuestionBank.length > 0) {
+          essayHtml += `
+            <div class="essay-card">
+              <h4>بنك الأسئلة المقالية المجاب — مادة ${exam.subject} (اضغط على السؤال لعرض الإجابة)</h4>
+              ${exam.essayQuestionBank.map((qa, i) => `
+                <details class="essay-details">
+                  <summary>${i + 1}. ${qa.q}</summary>
+                  <div class="essay-answer">${qa.a}</div>
+                </details>
+              `).join("")}
+            </div>
+          `;
+        }
+
+        essayContainer.innerHTML = essayHtml;
+      }
+
+      document.querySelectorAll(".exam-tab-btn").forEach(tab => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".exam-tab-btn").forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          renderPastExam(tab.dataset.examId);
+        });
+      });
+
+      document.getElementById("pe-reset-btn").addEventListener("click", () => {
+        renderPastExam(currentPastExamId);
+      });
+
+      renderHub();
+      renderPastExam(currentPastExamId);
+    });
+  </script>
 </body>
 </html>
