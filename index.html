@@ -2,74 +2,106 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#F7F7F5" />
-  <meta name="description" content="SAJ — Your Knowledge Space. منصة دراسية أكاديمية شاملة لشعب أخصائي تكنولوجيا ومعلم حاسب آلي وتربية خاصة." />
-  <title>SAJ — Your Knowledge Space.</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAJ — Your Knowledge Space</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a href="#home" class="brand" id="brandLink" aria-label="SAJ Home">
-          <img src="logo.svg" alt="SAJ" class="brand-logo" />
-          <div class="brand-text">
-            <span class="brand-name">SAJ</span>
-            <span class="brand-tagline">Your Knowledge Space.</span>
-          </div>
-        </a>
-
-        <nav class="desktop-nav" aria-label="التنقل الرئيسي">
-          <button class="dnav-btn active" data-tab="home">الرئيسية</button>
-          <button class="dnav-btn" data-tab="subjects">المواد</button>
-          <button class="dnav-btn" data-tab="flashcards">البطاقات</button>
-          <button class="dnav-btn" data-tab="exam">الاختبارات</button>
-          <button class="dnav-btn" data-tab="search">البحث</button>
-        </nav>
-
-        <div class="topbar-actions">
-          <button class="tool-btn" id="dirToggle" type="button" title="تبديل اتجاه النص">LTR</button>
-          <button class="tool-btn icon-only" id="themeToggle" type="button" aria-label="تبديل الوضع الليلي" title="تبديل المظهر"></button>
+  <header class="top-bar">
+    <div class="container top-bar-inner">
+      <div class="brand">
+        <span class="brand-badge">SAJ</span>
+        <div>
+          <h1 class="brand-title">SAJ — Your Knowledge Space</h1>
+          <p class="brand-subtitle">منصة المذاكرة والاختبارات — الفرقة الرابعة تكنولوجيا التعليم</p>
         </div>
       </div>
-    </header>
 
-    <main class="main" id="app" role="main"></main>
+      <nav class="main-nav" aria-label="التنقل الرئيسي">
+        <button class="nav-btn active" data-view="hub">الرئيسية والمواد</button>
+        <button class="nav-btn" data-view="past-exams">امتحانات السنوات السابقة</button>
+      </nav>
 
-    <div class="dua-card" role="note" aria-label="دعاء المذاكرة">
-      اللهم يا معلم داود علمني ويا مفهم سليمان فهمني، اللهم إني أسألك فهم النبيين وحفظ المرسلين والملائكة المقربين، رب اشرح لي صدري ويسر لي أمري واحلل عقدة من لساني يفقهوا قولي، اللهم لا سهل إلا ما جعلته سهلًا وأنت تجعل الحزن إن شئت سهلًا.
+      <button id="theme-toggle" class="theme-btn" aria-label="تبديل المظهر">الوضع الليلي</button>
     </div>
+  </header>
 
-    <nav class="bottom-nav" aria-label="التنقل السفلي">
-      <button class="bnav-btn active" data-tab="home" type="button">
-        <span class="bnav-icon" data-icon="home"></span>
-        <span>الرئيسية</span>
-      </button>
-      <button class="bnav-btn" data-tab="subjects" type="button">
-        <span class="bnav-icon" data-icon="book"></span>
-        <span>المواد</span>
-      </button>
-      <button class="bnav-btn" data-tab="flashcards" type="button">
-        <span class="bnav-icon" data-icon="layers"></span>
-        <span>البطاقات</span>
-      </button>
-      <button class="bnav-btn" data-tab="exam" type="button">
-        <span class="bnav-icon" data-icon="checkSquare"></span>
-        <span>الاختبار</span>
-      </button>
-      <button class="bnav-btn" data-tab="search" type="button">
-        <span class="bnav-icon" data-icon="search"></span>
-        <span>البحث</span>
-      </button>
-    </nav>
-  </div>
+  <main class="container">
+    <!-- القسم الأول: الرئيسية والمواد والمسارات -->
+    <section id="view-hub" class="view-section active">
+      <div class="controls-bar">
+        <div class="track-switcher" role="group" aria-label="اختيار المسار">
+          <button class="track-btn active" data-track="teacher">مسار المعلم (حاسب آلي)</button>
+          <button class="track-btn" data-track="specialist">مسار الأخصائي (تكنولوجيا التعليم)</button>
+        </div>
+        <button id="last-night-toggle" class="filter-btn">وضع مراجعة ليلة الامتحان</button>
+      </div>
+
+      <div id="priority-banner" class="priority-banner"></div>
+
+      <div class="section-heading">
+        <h2>المقررات الدراسية والكتب والاختبارات</h2>
+        <p>اختر المادة لفتح الكتاب الرسمي، أو بدء اختبار محاكاة (60 سؤالاً في 90 دقيقة)، أو التدرب على أسئلة Google Forms</p>
+      </div>
+
+      <div id="subjects-grid" class="subjects-grid"></div>
+    </section>
+
+    <!-- القسم الثاني: امتحانات السنوات السابقة -->
+    <section id="view-past-exams" class="view-section">
+      <div class="section-heading">
+        <h2>امتحانات السنوات السابقة</h2>
+        <p>حل أسئلة الاختيار من متعدد أولاً لتظهر لك النتيجة الفورية وتفسير كل إجابة، ثم راجع الأسئلة المقالية أسفل الورقة</p>
+      </div>
+
+      <div class="exam-tabs" role="tablist">
+        <button class="exam-tab-btn active" data-exam-id="philosophical-foundations-2024">
+          الأصول الفلسفية للتربية (ترم أول 2024)
+        </button>
+        <button class="exam-tab-btn" data-exam-id="mental-health-2023">
+          الصحة النفسية (ترم أول 2023)
+        </button>
+      </div>
+
+      <div id="past-exam-meta" class="meta-card"></div>
+
+      <div class="score-strip">
+        <div class="score-stats">
+          <span>تم حل: <strong id="pe-answered">0</strong> من <strong id="pe-total">0</strong></span>
+          <span>الإجابات الصحيحة: <strong id="pe-correct">0</strong></span>
+        </div>
+        <button id="pe-reset-btn" class="btn-secondary">إعادة حل الامتحان</button>
+      </div>
+
+      <div id="pe-mcq-list" class="mcq-list"></div>
+      <div id="pe-essay-list" class="essay-section"></div>
+    </section>
+
+    <!-- نافذة الاختبار المحاكي للمقررات (60 سؤال / 90 دقيقة) -->
+    <div id="mock-exam-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-box">
+        <div class="modal-header">
+          <div>
+            <h3 id="modal-exam-title">اختبار محاكاة</h3>
+            <span id="modal-exam-timer" class="timer-pill">90:00</span>
+          </div>
+          <button id="close-modal-btn" class="btn-secondary">إغلاق الاختبار</button>
+        </div>
+        <div id="modal-exam-body" class="modal-body"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>SAJ — Your Knowledge Space | جامعة عين شمس — كلية التربية النوعية</p>
+    </div>
+  </footer>
 
   <script src="data.js"></script>
-  <script src="script.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
