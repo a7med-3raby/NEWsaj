@@ -323,6 +323,13 @@
       }
     },
 
+    dismissUpdateNotice() {
+      try {
+        localStorage.setItem("saj_notice_2026_12_23_v2", "1");
+      } catch (e) {}
+      render();
+    },
+
     setTrack(track) {
       state.track = track;
       saveState();
@@ -602,6 +609,30 @@
         <h1 class="page-title">قسم تكنولوجيا التعليم — الفرقة الرابعة</h1>
         <p class="page-desc">محتوى منظم ومنفصل لكل شعبة: أخصائي تكنولوجيا، معلم حاسب آلي، وقسم تربية خاصة.</p>
       </section>
+
+      ${(() => {
+        let dismissed = false;
+        try {
+          dismissed = localStorage.getItem("saj_notice_2026_12_23_v2") === "1";
+        } catch (e) {}
+        if (dismissed) return "";
+        return `
+          <div class="update-notice" role="status" aria-label="إشعار تحديث المنصة">
+            <div class="update-notice-head">
+              <div>
+                <span class="update-notice-tag">تحديث جديد · 23 ديسمبر</span>
+                <h2 class="update-notice-title">تم تحديث محتوى المنصة وإضافة ميزات جديدة</h2>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="SAJ.dismissUpdateNotice()">إخفاء</button>
+            </div>
+            <ul class="update-notice-list">
+              <li>توسيع وتعميق شرح الفصول والتعريفات والمقارنات وإضافة أسئلة تدريبية جديدة لكل مواد <strong>شعبتي أخصائي تكنولوجيا ومعلم حاسب آلي</strong> (بما فيها تكنولوجيا المعلومات، الأنشطة الرقمية، التقويم الإلكتروني، حقوق الإنسان، المقررات الإلكترونية، البيئات الافتراضية، وإدارة الحاسب).</li>
+              <li>إضافة زر <strong>الانتقال إلى الفصل التالي / السابق</strong> بجانب «تحديد كمكتمل» وأسفل كل فصل لسهولة التنقل دون الرجوع للقائمة.</li>
+              <li>تحسين توازن ألوان أزرار كروت المواد في الوضعين الفاتح والليلي.</li>
+            </ul>
+          </div>
+        `;
+      })()}
 
       <div class="metrics">
         <div class="metric">
@@ -1105,12 +1136,25 @@
         : `<div class="card muted">لا توجد أسئلة مضافة لهذه الوحدة بعد.</div>`;
     }
 
+    const sibMods = DATA.modules
+      .filter((x) => x.subjectId === m.subjectId)
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+    const curIdx = sibMods.findIndex((x) => x.id === m.id);
+    const prevMod = curIdx > 0 ? sibMods[curIdx - 1] : null;
+    const nextMod = curIdx >= 0 && curIdx < sibMods.length - 1 ? sibMods[curIdx + 1] : null;
+
     return `
-      <div class="row-between" style="margin-bottom:14px;">
+      <div class="row-between module-topbar" style="margin-bottom:14px;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-secondary btn-sm" onclick="SAJ.go('subjects',{subject:'${m.subjectId}',view:'modules'})">${ICONS.arrowRight}<span>رجوع</span></button>
-        <button class="btn ${done ? "btn-success" : "btn-secondary"} btn-sm" onclick="SAJ.toggleComplete('${m.id}')">${
-          done ? ICONS.check + "<span>مكتمل</span>" : "<span>تحديد كمكتمل</span>"
-        }</button>
+        <div class="module-top-actions">
+          <button class="btn ${done ? "btn-success" : "btn-secondary"} btn-sm" onclick="SAJ.toggleComplete('${m.id}')">${
+            done ? ICONS.check + "<span>مكتمل</span>" : "<span>تحديد كمكتمل</span>"
+          }</button>
+          ${nextMod
+            ? `<button class="btn btn-primary btn-sm" onclick="SAJ.go('module',{moduleId:'${nextMod.id}',mode:'understand'})"><span>الانتقال إلى ${esc(nextMod.code)}</span>${ICONS.arrowLeft}</button>`
+            : `<button class="btn btn-primary btn-sm" onclick="SAJ.openSubjectExam('${m.subjectId}')"><span>امتحان شامل للمادة</span>${ICONS.arrowLeft}</button>`
+          }
+        </div>
       </div>
 
       <section class="page-head" style="padding-top:0;">
@@ -1128,6 +1172,22 @@
       </div>
 
       ${body}
+
+      <div class="module-footer-nav">
+        <button class="btn ${done ? "btn-success" : "btn-secondary"}" onclick="SAJ.toggleComplete('${m.id}')">${
+          done ? ICONS.check + "<span>مكتمل</span>" : "<span>تحديد كمكتمل</span>"
+        }</button>
+        <div class="module-footer-links">
+          ${prevMod
+            ? `<button class="btn btn-secondary" onclick="SAJ.go('module',{moduleId:'${prevMod.id}',mode:'understand'})">${ICONS.arrowRight}<span>${esc(prevMod.code)}</span></button>`
+            : ""
+          }
+          ${nextMod
+            ? `<button class="btn btn-primary" onclick="SAJ.go('module',{moduleId:'${nextMod.id}',mode:'understand'})"><span>الانتقال إلى ${esc(nextMod.code)}: ${esc(nextMod.titleAr)}</span>${ICONS.arrowLeft}</button>`
+            : `<button class="btn btn-primary" onclick="SAJ.openSubjectExam('${m.subjectId}')"><span>انتهى آخر فصل — ابدأ امتحان شامل للمادة</span>${ICONS.arrowLeft}</button>`
+          }
+        </div>
+      </div>
     `;
   }
 
