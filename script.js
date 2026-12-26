@@ -467,7 +467,9 @@
       let pool;
       if (isOfficial) {
         if (mockBank.length > 0) {
-          pool = shuffle(mockBank.slice()).slice(0, Math.min(60, mockBank.length));
+          const midQs = mockBank.filter((q) => q.isMidterm || (q.questionAr && q.questionAr.indexOf("[ميدتيرم]") === 0));
+          const restQs = shuffle(mockBank.filter((q) => !(q.isMidterm || (q.questionAr && q.questionAr.indexOf("[ميدتيرم]") === 0))));
+          pool = midQs.concat(restQs).slice(0, Math.min(60, mockBank.length));
         } else {
           pool = DATA.questions.filter((q) => q.subjectId === examConfig.subject);
           pool = shuffle(pool).slice(0, Math.min(60, pool.length));
@@ -476,7 +478,9 @@
         pool = DATA.questions.filter(
           (q) => examConfig.subject === "all" || q.subjectId === examConfig.subject
         );
-        pool = shuffle(pool).slice(0, Math.min(examConfig.count, pool.length));
+        const midP = pool.filter((q) => q.isMidterm || (q.questionAr && q.questionAr.indexOf("[ميدتيرم]") === 0));
+        const restP = shuffle(pool.filter((q) => !(q.isMidterm || (q.questionAr && q.questionAr.indexOf("[ميدتيرم]") === 0))));
+        pool = midP.concat(restP).slice(0, Math.min(examConfig.count, pool.length));
       }
       if (!pool.length) {
         window.alert("لا توجد أسئلة متاحة لهذه المادة حاليًا.");
@@ -2035,14 +2039,14 @@
       const isDone = !!matchState.matched[p.id];
       const isSel = matchState.selectedA === p.id;
       const cls = "match-item" + (isDone ? " correct" : (isSel ? " selected" : ""));
-      return `<button class="${cls}" ${isDone ? "disabled" : ""} onclick="SAJ.matchPickA('${p.id}')"><span>${escapeHtml(p.termAr)}</span><span class="match-badge">${isDone ? "✓" : idx + 1}</span></button>`;
+      return `<button class="${cls}" ${isDone ? "disabled" : ""} onclick="SAJ.matchPickA('${p.id}')"><span>${esc(p.termAr)}</span><span class="match-badge">${isDone ? "✓" : idx + 1}</span></button>`;
     }).join("");
 
     const colBHtml = matchState.orderB.map((p, idx) => {
       const isDone = !!matchState.matched[p.id];
       const isWrong = matchState.wrongId === p.id;
       const cls = "match-item" + (isDone ? " correct" : (isWrong ? " wrong" : ""));
-      return `<button class="${cls}" ${isDone ? "disabled" : ""} onclick="SAJ.matchPickB('${p.id}')"><span>${escapeHtml(p.matchAr)}</span><span class="match-badge">${isDone ? "✓" : (letters[idx] || idx + 1)}</span></button>`;
+      return `<button class="${cls}" ${isDone ? "disabled" : ""} onclick="SAJ.matchPickB('${p.id}')"><span>${esc(p.matchAr)}</span><span class="match-badge">${isDone ? "✓" : (letters[idx] || idx + 1)}</span></button>`;
     }).join("");
 
     return `
@@ -2050,7 +2054,7 @@
         <div class="match-topbar">
           <div>
             <span class="update-notice-tag">تدريب المطابقة · Matching</span>
-            <h1 class="section-title" style="margin:2px 0 4px;">${escapeHtml(title)}</h1>
+            <h1 class="section-title" style="margin:2px 0 4px;">${esc(title)}</h1>
             <p class="section-sub" style="margin:0;">اختَر مصطلحًا من العمود (أ) ثم اضغط على الوصف المناسب له في العمود (ب).</p>
           </div>
           <div class="actions-row" style="gap:8px;">
@@ -2074,8 +2078,8 @@
               <div class="match-list">${colBHtml}</div>
             </div>
           </div>
-          <div class="match-feedback">${escapeHtml(matchState.feedback)}</div>
-          ${done === total ? `<div class="match-done">أحسنت! طابقت كل عناصر مادة ${escapeHtml(title)} بنجاح.</div>` : ""}
+          <div class="match-feedback">${esc(matchState.feedback)}</div>
+          ${done === total ? `<div class="match-done">أحسنت! طابقت كل عناصر مادة ${esc(title)} بنجاح.</div>` : ""}
         `}
       </div>
     `;
