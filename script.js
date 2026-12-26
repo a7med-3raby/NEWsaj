@@ -323,9 +323,52 @@
       }
     },
 
+    openMatching(subjectId) {
+      initMatching(subjectId);
+      currentTab = "matching";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    matchPickA(id) {
+      if (matchState.matched[id]) return;
+      matchState.selectedA = id;
+      matchState.feedback = "الآن اختر الوصف المطابق من العمود (ب).";
+      render();
+    },
+    matchPickB(id) {
+      if (matchState.matched[id]) return;
+      if (!matchState.selectedA) {
+        matchState.feedback = "اختر مصطلحًا من العمود (أ) أولًا.";
+        render();
+        return;
+      }
+      if (matchState.selectedA === id) {
+        matchState.matched[id] = true;
+        matchState.selectedA = null;
+        matchState.feedback = "مطابقة صحيحة!";
+        matchState.wrongId = null;
+        render();
+      } else {
+        matchState.errors += 1;
+        matchState.wrongId = id;
+        matchState.feedback = "غير متطابق — جرّب وصفًا آخر.";
+        render();
+        setTimeout(() => {
+          if (matchState.wrongId === id) {
+            matchState.wrongId = null;
+            render();
+          }
+        }, 450);
+      }
+    },
+    matchReset() {
+      initMatching(matchState.subjectId);
+      render();
+    },
+
     dismissUpdateNotice() {
       try {
-        localStorage.setItem("saj_notice_2026_12_23_v3", "1");
+        localStorage.setItem("saj_notice_2026_12_26_v2", "1");
       } catch (e) {}
       render();
     },
@@ -613,22 +656,22 @@
       ${(() => {
         let dismissed = false;
         try {
-          dismissed = localStorage.getItem("saj_notice_2026_12_23_v3") === "1";
+          dismissed = localStorage.getItem("saj_notice_2026_12_26_v2") === "1";
         } catch (e) {}
         if (dismissed) return "";
         return `
           <div class="update-notice" role="status" aria-label="إشعار تحديث المنصة">
             <div class="update-notice-head">
               <div>
-                <span class="update-notice-tag">تحديث جديد · 23 ديسمبر</span>
-                <h2 class="update-notice-title">تم تحديث محتوى المنصة وإضافة ميزات جديدة</h2>
+                <span class="update-notice-tag">تحديث · 26 ديسمبر</span>
+                <h2 class="update-notice-title">أسئلة جديدة وتحسينات على المنصة</h2>
               </div>
               <button class="btn btn-secondary btn-sm" onclick="SAJ.dismissUpdateNotice()">إخفاء</button>
             </div>
             <ul class="update-notice-list">
-              <li>توسيع وتعميق شرح الفصول والتعريفات والمقارنات وإضافة أسئلة تدريبية جديدة في <strong>شعبة أخصائي تكنولوجيا</strong>: بناء المستودعات الرقمية، الكيانات والبيئات الافتراضية (أخصائي)، تصميم وإنتاج الأنشطة التعليمية الرقمية، حقوق إنسان (أخصائي)، نظم التقويم الإلكتروني، والمقررات الإلكترونية (أخصائي).</li>
-              <li>توسيع وتعميق شرح الفصول والتعريفات والمقارنات وإضافة أسئلة تدريبية جديدة في <strong>شعبة معلم حاسب آلي</strong>: تكنولوجيا المعلومات، تطبيقات الكمبيوتر في الإدارة، الكيانات والبيئات الافتراضية (معلم)، المقررات الإلكترونية (معلم)، وحقوق الإنسان الدولية والمصرية (معلم).</li>
-              <li>إضافة زر <strong>الانتقال إلى الفصل التالي / السابق</strong> بجانب «تحديد كمكتمل» وأسفل كل فصل لسهولة التنقل دون الرجوع للقائمة، وتحسين توازن ألوان أزرار الكروت في الوضعين الفاتح والليلي.</li>
+              <li>زيادة عدد الأسئلة في جميع فصول المواد لتصبح 10 أسئلة على الأقل لكل فصل للمساعدة على التطبيق بعد المذاكرة.</li>
+              <li>تعديل صياغة الأسئلة لتقترب أكثر من أسلوب أسئلة الامتحان، وإضافة أسئلة الميدتيرم في بداية أسئلة الكيانات والبيئات الافتراضية (معلم).</li>
+              <li>إضافة قسم جديد لأسئلة المطابقة داخل كل مادة للتدريب على ربط المصطلحات بأوصافها قبل الامتحان.</li>
             </ul>
           </div>
         `;
@@ -717,6 +760,7 @@
                   <button class="btn btn-secondary btn-role-review" style="flex:1;min-width:120px;" onclick="SAJ.openCram('${c.id}')">مراجعة ليلة الامتحان</button>
                   ${(DATA.formBanks && DATA.formBanks[c.id] && DATA.formBanks[c.id].length) ? `<button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openFormBank('${c.id}')">أسئلة وتدريبات Google Forms</button>` : ""}
                   ${(DATA.pastExams && DATA.pastExams.some((p) => p.subjectId === c.id)) ? `<button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openPastExams('${c.id}')">امتحانات السنوات السابقة</button>` : ""}
+                                    <button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openMatching('${c.id}')">أسئلة المطابقة (Matching)</button>
                                     <button class="btn btn-primary btn-full btn-role-exam" onclick="SAJ.openSubjectExam('${c.id}')">امتحان شامل للمادة (90 دقيقة)</button>
                 </div>
               </article>
@@ -1940,6 +1984,103 @@
     `;
   }
 
+
+  let matchState = {
+    subjectId: null,
+    pairs: [],
+    orderA: [],
+    orderB: [],
+    selectedA: null,
+    matched: {},
+    errors: 0,
+    wrongId: null,
+    feedback: "اضغط على أي مصطلح من العمود (أ) للبدء.",
+  };
+
+  function shuffleMatch(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function initMatching(subjectId) {
+    const src = (DATA.matching && DATA.matching[subjectId]) ? DATA.matching[subjectId] : [];
+    matchState = {
+      subjectId,
+      pairs: src,
+      orderA: shuffleMatch(src),
+      orderB: shuffleMatch(src),
+      selectedA: null,
+      matched: {},
+      errors: 0,
+      wrongId: null,
+      feedback: "اضغط على أي مصطلح من العمود (أ) للبدء.",
+    };
+  }
+
+  function renderMatching() {
+    const sid = matchState.subjectId;
+    const cat = (DATA.catalog || []).find((c) => c.id === sid);
+    const title = cat ? cat.titleAr : "تدريب المطابقة";
+    const pairs = matchState.pairs || [];
+    const total = pairs.length;
+    const done = Object.keys(matchState.matched).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const letters = ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي", "ك", "ل"];
+
+    const colAHtml = matchState.orderA.map((p, idx) => {
+      const isDone = !!matchState.matched[p.id];
+      const isSel = matchState.selectedA === p.id;
+      const cls = "match-item" + (isDone ? " correct" : (isSel ? " selected" : ""));
+      return `<button class="${cls}" ${isDone ? "disabled" : ""} onclick="SAJ.matchPickA('${p.id}')"><span>${escapeHtml(p.termAr)}</span><span class="match-badge">${isDone ? "✓" : idx + 1}</span></button>`;
+    }).join("");
+
+    const colBHtml = matchState.orderB.map((p, idx) => {
+      const isDone = !!matchState.matched[p.id];
+      const isWrong = matchState.wrongId === p.id;
+      const cls = "match-item" + (isDone ? " correct" : (isWrong ? " wrong" : ""));
+      return `<button class="${cls}" ${isDone ? "disabled" : ""} onclick="SAJ.matchPickB('${p.id}')"><span>${escapeHtml(p.matchAr)}</span><span class="match-badge">${isDone ? "✓" : (letters[idx] || idx + 1)}</span></button>`;
+    }).join("");
+
+    return `
+      <div class="match-wrap">
+        <div class="match-topbar">
+          <div>
+            <span class="update-notice-tag">تدريب المطابقة · Matching</span>
+            <h1 class="section-title" style="margin:2px 0 4px;">${escapeHtml(title)}</h1>
+            <p class="section-sub" style="margin:0;">اختَر مصطلحًا من العمود (أ) ثم اضغط على الوصف المناسب له في العمود (ب).</p>
+          </div>
+          <div class="actions-row" style="gap:8px;">
+            <button class="btn btn-secondary" onclick="SAJ.go('home')">العودة للرئيسية</button>
+            <button class="btn btn-primary" onclick="SAJ.matchReset()">إعادة خلط</button>
+          </div>
+        </div>
+        ${total === 0 ? `<div class="card"><p>لا تتوفر أزواج مطابقة لهذه المادة حاليًا.</p></div>` : `
+          <div class="match-stats">
+            <span>المُنجَز: <strong>${done}</strong> / <strong>${total}</strong></span>
+            <div class="match-progress"><div class="match-progress-fill" style="width:${pct}%"></div></div>
+            <span>أخطاء المحاولة: <strong>${matchState.errors}</strong></span>
+          </div>
+          <div class="match-grid">
+            <div>
+              <p class="match-col-title">العمود (أ) — المصطلح / الأداة</p>
+              <div class="match-list">${colAHtml}</div>
+            </div>
+            <div>
+              <p class="match-col-title">العمود (ب) — الوصف / الوظيفة</p>
+              <div class="match-list">${colBHtml}</div>
+            </div>
+          </div>
+          <div class="match-feedback">${escapeHtml(matchState.feedback)}</div>
+          ${done === total ? `<div class="match-done">أحسنت! طابقت كل عناصر مادة ${escapeHtml(title)} بنجاح.</div>` : ""}
+        `}
+      </div>
+    `;
+  }
+
   function render() {
     const app = document.getElementById("app");
     if (!app) return;
@@ -1952,6 +2093,7 @@
     else if (currentTab === "cram") app.innerHTML = renderCram();
     else if (currentTab === "formbank") app.innerHTML = renderFormBank();
     else if (currentTab === "pastexams") app.innerHTML = renderPastExams();
+    else if (currentTab === "matching") app.innerHTML = renderMatching();
     else if (currentTab === "search") app.innerHTML = renderSearch();
   }
 
