@@ -323,6 +323,32 @@
       }
     },
 
+    openDoctorBank(subjectId) {
+      docBankState.subjectId = subjectId;
+      docBankState.part = 0;
+      docBankState.answers = {};
+      currentTab = "doctorbank";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    docBankSetPart(partIdx) {
+      docBankState.part = partIdx;
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    docBankAnswer(qid, optIdx) {
+      if (docBankState.answers[qid] !== undefined) return;
+      docBankState.answers[qid] = optIdx;
+      render();
+    },
+    docBankResetPart() {
+      const qs = (DATA.doctorBanks && DATA.doctorBanks[docBankState.subjectId]) || [];
+      const start = docBankState.part * 50;
+      const slice = qs.slice(start, start + 50);
+      slice.forEach((q) => { delete docBankState.answers[q.id]; });
+      render();
+    },
+
     openMatching(subjectId) {
       initMatching(subjectId);
       currentTab = "matching";
