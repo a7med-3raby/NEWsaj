@@ -327,6 +327,16 @@
       docBankState.subjectId = subjectId;
       docBankState.part = 0;
       docBankState.answers = {};
+      docBankState.solvedMode = false;
+      currentTab = "doctorbank";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    openDoctorBankSolved(subjectId) {
+      docBankState.subjectId = subjectId;
+      docBankState.part = 0;
+      docBankState.answers = {};
+      docBankState.solvedMode = true;
       currentTab = "doctorbank";
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -790,7 +800,8 @@
                   <button class="btn btn-secondary btn-role-review" style="flex:1;min-width:120px;" onclick="SAJ.openCram('${c.id}')">مراجعة ليلة الامتحان</button>
                   ${(DATA.formBanks && DATA.formBanks[c.id] && DATA.formBanks[c.id].length) ? `<button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openFormBank('${c.id}')">أسئلة وتدريبات Google Forms</button>` : ""}
                   ${(DATA.pastExams && DATA.pastExams.some((p) => p.subjectId === c.id)) ? `<button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openPastExams('${c.id}')">امتحانات السنوات السابقة</button>` : ""}
-                                    ${(DATA.doctorBanks && DATA.doctorBanks[c.id] && DATA.doctorBanks[c.id].length) ? `<button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openDoctorBank('${c.id}')">أسئلة الدكتور</button>` : ""}
+                                    ${(DATA.doctorBanks && DATA.doctorBanks[c.id] && DATA.doctorBanks[c.id].length) ? `<button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openDoctorBank('${c.id}')">أسئلة الدكتور</button>
+                                    <button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openDoctorBankSolved('${c.id}')">أسئلة الدكتور للبصمجة 😂</button>` : ""}
                                     <button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openMatching('${c.id}')">أسئلة المطابقة (Matching)</button>
                                     <button class="btn btn-primary btn-full btn-role-exam" onclick="SAJ.openSubjectExam('${c.id}')">امتحان شامل للمادة (90 دقيقة)</button>
                 </div>
@@ -2117,6 +2128,7 @@
     subjectId: null,
     part: 0,
     answers: {},
+    solvedMode: false,
   };
 
   function renderDoctorBank() {
@@ -2126,6 +2138,7 @@
     const allQs = (DATA.doctorBanks && DATA.doctorBanks[sid]) || [];
     const CHUNK = 50;
     const totalParts = Math.max(1, Math.ceil(allQs.length / CHUNK));
+    const isSolved = Boolean(docBankState.solvedMode);
     const part = Math.min(docBankState.part, totalParts - 1);
     const start = part * CHUNK;
     const slice = allQs.slice(start, start + CHUNK);
@@ -2151,22 +2164,26 @@
 
     const cardsHtml = slice.map((q, idx) => {
       const userAns = docBankState.answers[q.id];
-      const isDone = userAns !== undefined;
+      const isDone = isSolved || userAns !== undefined;
       const num = start + idx + 1;
       const optsHtml = (q.optionsAr || []).map((opt, oi) => {
         let cls = "docbank-opt";
         if (isDone) {
           if (oi === q.correctIndex) cls += " correct";
-          else if (oi === userAns) cls += " wrong";
+          else if (!isSolved && oi === userAns) cls += " wrong";
         }
-        return `<button class="${cls}" ${isDone ? "disabled" : ""} onclick="SAJ.docBankAnswer('${q.id}', ${oi})"><span class="match-badge">${letters[oi] || oi + 1}</span><span>${esc(opt)}</span></button>`;
+        return `<button class="${cls}" ${isDone ? "disabled" : ""} ${isSolved ? "" : `onclick="SAJ.docBankAnswer('${q.id}', ${oi})"`}><span class="match-badge">${letters[oi] || oi + 1}</span><span>${esc(opt)}</span></button>`;
       }).join("");
+
+      const statusBadge = isSolved
+        ? `<span class="badge ok">محلول</span>`
+        : (userAns !== undefined ? `<span class="badge ${userAns === q.correctIndex ? "ok" : "err"}">${userAns === q.correctIndex ? "صحيحة" : "خاطئة"}</span>` : "");
 
       return `
         <article class="card docbank-card">
           <div class="docbank-head">
             <span class="badge">سؤال ${num}</span>
-            ${isDone ? `<span class="badge ${userAns === q.correctIndex ? "ok" : "err"}">${userAns === q.correctIndex ? "صحيحة" : "خاطئة"}</span>` : ""}
+            ${statusBadge}
           </div>
           <p class="docbank-stem">${esc(q.questionAr)}</p>
           <div class="docbank-opts">${optsHtml}</div>
@@ -2179,21 +2196,23 @@
       <div class="docbank-wrap">
         <div class="match-topbar">
           <div>
-            <span class="update-notice-tag">أسئلة الدكتور · ${allQs.length} سؤال</span>
-            <h1 class="section-title" style="margin:2px 0 4px;">${esc(title)} — أسئلة الدكتور</h1>
-            <p class="section-sub" style="margin:0;">متقسمة 50 سؤال في كل جزء عشان تذاكرهم براحتك من غير ضغط.</p>
+            <span class="update-notice-tag">${isSolved ? `أسئلة الدكتور للبصمجة 😂 · ${allQs.length} سؤال` : `أسئلة الدكتور · ${allQs.length} سؤال`}</span>
+            <h1 class="section-title" style="margin:2px 0 4px;">${esc(title)} — ${isSolved ? "أسئلة الدكتور للبصمجة 😂" : "أسئلة الدكتور"}</h1>
+            <p class="section-sub" style="margin:0;">${isSolved ? "كل الأسئلة محلولة جاهزة مع الشرح عشان تراجعها وتبصمجها بسرعة." : "متقسمة 50 سؤال في كل جزء عشان تذاكرهم براحتك من غير ضغط."}</p>
           </div>
           <div class="actions-row" style="gap:8px;">
             <button class="btn btn-secondary" onclick="SAJ.go('home')">العودة للرئيسية</button>
-            <button class="btn btn-secondary" onclick="SAJ.docBankResetPart()">إعادة حل الجزء</button>
+            ${isSolved
+              ? `<button class="btn btn-primary" onclick="SAJ.openDoctorBank('${sid}')">جرّب تحلهم بنفسك</button>`
+              : `<button class="btn btn-secondary" onclick="SAJ.docBankResetPart()">إعادة حل الجزء</button>`}
           </div>
         </div>
         <div class="docbank-tabs">${partTabs}</div>
-        <div class="match-stats">
+        ${isSolved ? "" : `<div class="match-stats">
           <span>تم الحل: <strong>${answered}</strong> / <strong>${slice.length}</strong></span>
           <span>صحيحة: <strong style="color:var(--ok);">${correct}</strong></span>
           <span>خاطئة: <strong style="color:var(--err);">${wrong}</strong></span>
-        </div>
+        </div>`}
         <div class="docbank-list">${cardsHtml}</div>
       </div>
     `;
