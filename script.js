@@ -764,6 +764,7 @@
                   <button class="btn btn-secondary btn-role-review" style="flex:1;min-width:120px;" onclick="SAJ.openCram('${c.id}')">مراجعة ليلة الامتحان</button>
                   ${(DATA.formBanks && DATA.formBanks[c.id] && DATA.formBanks[c.id].length) ? `<button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openFormBank('${c.id}')">أسئلة وتدريبات Google Forms</button>` : ""}
                   ${(DATA.pastExams && DATA.pastExams.some((p) => p.subjectId === c.id)) ? `<button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openPastExams('${c.id}')">امتحانات السنوات السابقة</button>` : ""}
+                                    ${(DATA.doctorBanks && DATA.doctorBanks[c.id] && DATA.doctorBanks[c.id].length) ? `<button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openDoctorBank('${c.id}')">أسئلة الدكتور</button>` : ""}
                                     <button class="btn btn-secondary btn-full btn-role-extra" onclick="SAJ.openMatching('${c.id}')">أسئلة المطابقة (Matching)</button>
                                     <button class="btn btn-primary btn-full btn-role-exam" onclick="SAJ.openSubjectExam('${c.id}')">امتحان شامل للمادة (90 دقيقة)</button>
                 </div>
@@ -2085,6 +2086,93 @@
     `;
   }
 
+
+  let docBankState = {
+    subjectId: null,
+    part: 0,
+    answers: {},
+  };
+
+  function renderDoctorBank() {
+    const sid = docBankState.subjectId;
+    const cat = (DATA.catalog || []).find((c) => c.id === sid);
+    const title = cat ? cat.titleAr : "أسئلة الدكتور";
+    const allQs = (DATA.doctorBanks && DATA.doctorBanks[sid]) || [];
+    const CHUNK = 50;
+    const totalParts = Math.max(1, Math.ceil(allQs.length / CHUNK));
+    const part = Math.min(docBankState.part, totalParts - 1);
+    const start = part * CHUNK;
+    const slice = allQs.slice(start, start + CHUNK);
+
+    let answered = 0;
+    let correct = 0;
+    slice.forEach((q) => {
+      const a = docBankState.answers[q.id];
+      if (a !== undefined) {
+        answered += 1;
+        if (a === q.correctIndex) correct += 1;
+      }
+    });
+    const wrong = answered - correct;
+    const letters = ["أ", "ب", "ج", "د"];
+
+    const partTabs = Array.from({ length: totalParts }, (_, i) => {
+      const s = i * CHUNK;
+      const len = Math.min(CHUNK, allQs.length - s);
+      const isAct = i === part;
+      return `<button class="btn ${isAct ? "btn-primary" : "btn-secondary"} btn-sm" onclick="SAJ.docBankSetPart(${i})">الجزء ${i + 1} (${len})</button>`;
+    }).join("");
+
+    const cardsHtml = slice.map((q, idx) => {
+      const userAns = docBankState.answers[q.id];
+      const isDone = userAns !== undefined;
+      const num = start + idx + 1;
+      const optsHtml = (q.optionsAr || []).map((opt, oi) => {
+        let cls = "docbank-opt";
+        if (isDone) {
+          if (oi === q.correctIndex) cls += " correct";
+          else if (oi === userAns) cls += " wrong";
+        }
+        return `<button class="${cls}" ${isDone ? "disabled" : ""} onclick="SAJ.docBankAnswer('${q.id}', ${oi})"><span class="match-badge">${letters[oi] || oi + 1}</span><span>${esc(opt)}</span></button>`;
+      }).join("");
+
+      return `
+        <article class="card docbank-card">
+          <div class="docbank-head">
+            <span class="badge">سؤال ${num}</span>
+            ${isDone ? `<span class="badge ${userAns === q.correctIndex ? "ok" : "err"}">${userAns === q.correctIndex ? "صحيحة" : "خاطئة"}</span>` : ""}
+          </div>
+          <p class="docbank-stem">${esc(q.questionAr)}</p>
+          <div class="docbank-opts">${optsHtml}</div>
+          ${isDone && q.explanationAr ? `<p class="docbank-exp">${esc(q.explanationAr)}</p>` : ""}
+        </article>
+      `;
+    }).join("");
+
+    return `
+      <div class="docbank-wrap">
+        <div class="match-topbar">
+          <div>
+            <span class="update-notice-tag">أسئلة الدكتور · ${allQs.length} سؤال</span>
+            <h1 class="section-title" style="margin:2px 0 4px;">${esc(title)} — أسئلة الدكتور</h1>
+            <p class="section-sub" style="margin:0;">متقسمة 50 سؤال في كل جزء عشان تذاكرهم براحتك من غير ضغط.</p>
+          </div>
+          <div class="actions-row" style="gap:8px;">
+            <button class="btn btn-secondary" onclick="SAJ.go('home')">العودة للرئيسية</button>
+            <button class="btn btn-secondary" onclick="SAJ.docBankResetPart()">إعادة حل الجزء</button>
+          </div>
+        </div>
+        <div class="docbank-tabs">${partTabs}</div>
+        <div class="match-stats">
+          <span>تم الحل: <strong>${answered}</strong> / <strong>${slice.length}</strong></span>
+          <span>صحيحة: <strong style="color:var(--ok);">${correct}</strong></span>
+          <span>خاطئة: <strong style="color:var(--err);">${wrong}</strong></span>
+        </div>
+        <div class="docbank-list">${cardsHtml}</div>
+      </div>
+    `;
+  }
+
   function render() {
     const app = document.getElementById("app");
     if (!app) return;
@@ -2098,6 +2186,7 @@
     else if (currentTab === "formbank") app.innerHTML = renderFormBank();
     else if (currentTab === "pastexams") app.innerHTML = renderPastExams();
     else if (currentTab === "matching") app.innerHTML = renderMatching();
+    else if (currentTab === "doctorbank") app.innerHTML = renderDoctorBank();
     else if (currentTab === "search") app.innerHTML = renderSearch();
   }
 
